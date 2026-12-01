@@ -28,6 +28,20 @@ To retain a standalone Storybook bundle, set `build_dir` to a new private
 `~/Builds/sylvan-stack/arbol-design-system/<run-id>/storybook` path and run
 `npm run build -- --output-dir "$build_dir"`.
 
+### Installed preview
+
+The installed preview lives only under `~/.arbol`:
+
+| What | Where |
+|---|---|
+| Launcher | `~/.arbol/apps/Arbol Design System/preview` |
+| Assets | `~/.arbol/state/arbol-design-system/`: `storybook-static/`, `scripts/serve.mjs` and `source-revision.txt`, the commit they were built from |
+
+The launcher changes into the assets folder and runs `scripts/serve.mjs`
+there on `PORT`, 6011 by default. No command link goes in `~/.local/bin`,
+and nothing is installed in `~/Applications` or `~/.local/share`
+(ARC-5.12–5.14 in `~/Artifacts/arbol/architecture/05-where-arbol-keeps-its-files.md`).
+
 The catalog contains **375 stories**, **80 reusable components/patterns/sections**, and **47 page examples**.
 
 ## What is included
