@@ -40,7 +40,7 @@ export const exampleVigor: VigorRollup & { subscriptions: VigorEntry[] } = {
         ],
       },
     },
-    { driver: 'mimo', subscription: 'xiaomi', family: 'xiaomi', label: 'MiMo', result: null, unavailable: 'Signed out.', activity: { runCount: 0 } },
+    { driver: 'pi', subscription: 'kimi-coding', family: 'kimi-coding', label: 'Kimi Code', result: null, unavailable: 'Signed out.', activity: { runCount: 0 } },
   ],
   failures: {},
 };

@@ -36,7 +36,7 @@ The Subscriptions page has one Refresh action. It rereads stored accounts and re
 
 An explicit subscription open brings the existing Browser window forward. If the Browser is closed, the App gives its profile controls native focus while Chromium starts. Account verification continues while the window is available. Once the dashboard is ready, the Browser selects its profile and tab in the same window. Reopening the same dashboard reuses its ready tab. An empty subscription profile opens its saved dashboard as its first tab. Returning to a profile with live tabs resumes its selected tab.
 
-Order the cards by driver and vendor family as Claude Code, Codex, Pi/ChatGPT, MiniMax, Kimi Code, DeepSeek, z.ai and MiMo. Other accounts keep their alphabetical fallback. Editing a display name does not change its provider position.
+Order the cards by driver and vendor family as Claude Code, Codex, Pi/ChatGPT, MiniMax, Kimi Code, DeepSeek and z.ai. Other accounts keep their alphabetical fallback. Editing a display name does not change its provider position.
 
 DeepSeek and MiniMax API cards show used and available output-token estimates and a single progress bar since the latest successful balance top-up. The model rate and starting-balance assumptions are available on the estimate. Show the available-token estimate when payment history is missing. These cards have no timed allowance sections. For timed plans, calculate the token figures from the current share and applicable calibration or published credit conversion. Mark a figure unavailable when the necessary reading is missing.
 
@@ -46,7 +46,7 @@ The **Pages / Seqoya / Subscriptions** stories show current and next allowances,
 
 Vigor shows a compact ranked list for the window’s Root. Each row shows the account, score and relevant status. Activate the row to expand its calculation. Show the stale report age, predicted windows, exhaustion and the next reset or recovery with the projected score when available. Substitute the saved used share and the remaining and total minutes into the loss formula. Use the saved calculation time. Show each weight multiplied by its loss and the sum capped at one. Older records may provide only the saved results.
 
-Label a provisional score Estimated and explain which data was used. For a balance estimate, substitute the balance and price into the token conversion and the estimated tokens into the score formula. Show zero for an exhausted account. Reserve Unavailable for an account known to be inactive. In the Pi ChatGPT and MiMo details, show the last 30 days of Arbol activity in this Root, including runs and reported token counts.
+Label a provisional score Estimated and explain which data was used. For a balance estimate, substitute the balance and price into the token conversion and the estimated tokens into the score formula. Show zero for an exhausted account. Reserve Unavailable for an account known to be inactive. In the Pi ChatGPT details, show the last 30 days of Arbol activity in this Root, including runs and reported token counts.
 
 Expanded rows show saved allowance details. Show the dated calibration, reference model, assumptions and arithmetic for capacity estimates. These estimates are informational in Vigor. Keep the provider’s quota units visible and report what prevents a conversion when evidence is missing.
 

@@ -61,19 +61,15 @@ export const Partial: Story = {
   args: { view: { connected: true, listing: {
     drivers: exampleListing.drivers.map((driver) => {
       if (driver.driver === 'codex') return { driver: 'codex', error: { message: 'The driver did not answer in time.' } };
-      if (driver.driver === 'pi') return {
-        ...driver,
-        subscriptions: driver.subscriptions?.map((subscription) => subscription.family !== 'deepseek' ? subscription : {
-          ...subscription, metrics: { ...subscription.metrics, windows: [],
-            issues: ['The DeepSeek dashboard could not be reached. The last Browser balance is shown.'] },
-        }),
-      };
-      if (driver.driver !== 'mimo') return driver;
+      if (driver.driver !== 'pi') return driver;
       return {
         ...driver,
-        subscriptions: driver.subscriptions?.map((subscription) => ({
+        subscriptions: driver.subscriptions?.map((subscription) => subscription.family === 'deepseek' ? {
+          ...subscription, metrics: { ...subscription.metrics, windows: [],
+            issues: ['The DeepSeek dashboard could not be reached. The last Browser balance is shown.'] },
+        } : subscription.family === 'kimi-coding' ? {
           ...subscription, metrics: { windows: [], issues: ['This subscription has no matching Arbol Browser profile.'] },
-        })),
+        } : subscription),
       };
     }),
   } } },
@@ -82,18 +78,18 @@ export const DriverUnavailable: Story = {
   args: { view: { connected: true, listing: {
     drivers: exampleListing.drivers.map((driver) => {
       if (driver.driver === 'pi') return { driver: 'pi', error: { message: 'The driver is unavailable.' } };
-      if (driver.driver === 'mimo') return { ...driver, error: { message: 'The driver did not answer in time.' } };
+      if (driver.driver === 'claude') return { ...driver, error: { message: 'The driver did not answer in time.' } };
       return driver;
     }),
   } } },
 };
 const nextWindows: SubscriptionView = { ...loaded, listing: {
-  drivers: exampleListing.drivers.filter(({ driver }) => driver === 'mimo').map((driver) => ({
+  drivers: exampleListing.drivers.filter(({ driver }) => driver === 'pi').map((driver) => ({
     ...driver,
-    subscriptions: driver.subscriptions?.map((account) => ({
+    subscriptions: driver.subscriptions?.filter(({ family }) => family === 'kimi-coding').map((account) => ({
       ...account,
       metrics: { windows: [
-        { label: 'Token Plan', next: 'awaitingRenewal', windowMinutes: 43_200 },
+        { label: 'Monthly, Kimi Code', next: 'awaitingRenewal', windowMinutes: 43_200 },
         { label: 'Five hours', next: 'projected', pendingStart: true, windowMinutes: 300,
           usedPercent: 0, remainingPercent: 100, outputTokensUsed: 0, outputTokensRemaining: 1_280_000 },
         { label: 'Seven days', next: 'projected', windowMinutes: 10_080,

@@ -84,6 +84,11 @@ export const exampleListing: SubscriptionListing = {
           state: 'signed_in', metrics: { windows: [{
             label: 'Five hours', windowMinutes: 300, resetsAt: '2026-11-11T21:00:00Z', remainingMinutes: 300,
             observedAt: read,
+          }, {
+            label: 'Monthly, Kimi Code', windowMinutes: 44_640, resetsAt: '2026-11-27T23:59:59Z',
+            expiresAt: '2026-11-27T23:59:59Z', terminal: true, remainingMinutes: 23_520,
+            usedPercent: 10, remainingPercent: 90, outputTokensUsed: 666_667, outputTokensRemaining: 6_000_000,
+            outputTokensPerHour: 15_306, model: 'Sample model', observedAt: read,
           }] }, lastUsage: {
             fetchedAt: '2026-11-11T16:30:00Z',
             windows: [{ label: 'Five hours', resource: 'calls', resetsAt: '2026-11-11T21:00:00Z' }],
@@ -105,19 +110,6 @@ export const exampleListing: SubscriptionListing = {
           },
         },
       ],
-    },
-    {
-      driver: 'mimo',
-      subscriptions: [{
-        id: 'xiaomi', label: 'Xiaomi MiMo', family: 'xiaomi', auth: 'vendor_login', state: 'signed_in',
-        metrics: { windows: [{
-          label: 'Monthly credits', windowMinutes: 44_640, resetsAt: '2026-11-27T23:59:59Z',
-          expiresAt: '2026-11-27T23:59:59Z', terminal: true, remainingMinutes: 23_520,
-          usedPercent: 10, remainingPercent: 90, outputTokensUsed: 666_667, outputTokensRemaining: 6_000_000,
-          outputTokensPerHour: 15_306, model: 'Sample model', observedAt: read,
-        }] },
-        activity: { runCount: 4, inputTokens: '28900', outputTokens: '3800', lastRunAt: '2026-11-11T15:45:00Z' },
-      }],
     },
   ],
 };

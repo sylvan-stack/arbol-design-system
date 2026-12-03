@@ -42,17 +42,6 @@ const kimi = {
     },
   },
 } satisfies SubscriptionRecord;
-const mimo = {
-  id: 'xiaomi', family: 'xiaomi', label: 'Xiaomi MiMo', auth: 'api_key', state: 'signed_in',
-  metrics: {
-    windows: [{ label: 'Token Plan', windowMinutes: 43_200, resetsAt: '2026-11-27T23:59:59Z',
-      terminal: true, outputTokensUsed: 3_000_000, outputTokensRemaining: 60_000_000 }],
-    estimatedTokenCost: {
-      window: 'Token Plan', perMillion: 30 / 63, currency: 'USD',
-      basis: 'Fictional monthly charge of 30 USD ÷ 63M monthly output-token equivalents × 1M.',
-    },
-  },
-} satisfies SubscriptionRecord;
 const api: SubscriptionRecord = {
   id: 'deepseek', family: 'deepseek', label: 'DeepSeek', auth: 'api_key', state: 'signed_in',
   metrics: { windows: [], balance: { availableTokens: 2_000_000, estimateBasis: 'Fictional API balance.' } },
@@ -67,7 +56,6 @@ const exampleView: VigorPriorityView = {
           outputTokensUsed: 1_000_000, outputTokensRemaining: 0, remainingPercent: 0 }] } },
     ] },
     { driver: 'pi', subscriptions: [kimi, api] },
-    { driver: 'mimo', subscriptions: [mimo] },
   ] } },
 };
 
@@ -77,7 +65,7 @@ const meta = {
   tags: ['autodocs'],
   args: { view: exampleView },
   parameters: { docs: { description: { component:
-    'The ranking follows docs/design-system/seqoya-vigor.md. Expand a weekly, Kimi Code or MiMo row to see its total window tokens, available equivalents and reference cost.',
+    'The ranking follows docs/design-system/seqoya-vigor.md. Expand a weekly or Kimi Code row to see its total window tokens, available equivalents and reference cost.',
   } } },
 } satisfies Meta<typeof VigorPanel>;
 export default meta;
@@ -95,10 +83,10 @@ export const TimedAllowanceDetails: Story = {
       metrics: { windows: kimi.metrics.windows.map(window => window.label === 'Monthly, Kimi Code'
         ? { ...window, label: 'Monthly' } : window),
         estimatedTokenCost: { window: 'Five hours', perMillion: 2, currency: 'USD', basis: 'Fictional short-window reference rate.' } },
-    }] },
-    { driver: 'mimo', subscriptions: [{
-      ...mimo, label: 'MiMo without duration',
-      metrics: { windows: mimo.metrics.windows.map(window => ({ ...window, windowMinutes: undefined })) },
+    }, {
+      ...kimi, id: 'kimi-without-duration', label: 'Kimi Code without duration',
+      metrics: { ...kimi.metrics, windows: kimi.metrics.windows.filter(window => window.label === 'Monthly, Kimi Code')
+        .map(window => ({ ...window, windowMinutes: undefined })) },
     }] },
   ] } } } },
 };
