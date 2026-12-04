@@ -21,10 +21,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { args: {} };
 export const LabLayout: StoryObj<typeof SeqoyaLab> = {
-  parameters: { docs: { description: { story: 'Select Subscriptions, Vigor or Brain Recipe Routing to see its title in the compact sidebar insignia. The smaller serif title follows the window text size. Account data and appearance changes are local to this preview.' } } },
+  parameters: { docs: { description: { story: 'Select Subscriptions, Vigor or Routing with the local flag enabled to see its title in the compact sidebar insignia. The smaller serif title follows the window text size. Account data and appearance changes are local to this preview.' } } },
   render: () => ({
     Component: SeqoyaLab,
     props: {
+      routingEnabled: true,
       trunk: 'trivial',
       subscriptions: { connected: true, listing: exampleListing },
       vigor: { rollup: exampleVigor },

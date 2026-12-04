@@ -139,3 +139,7 @@ Current Repos component with fictional data; theme applied by the capture harnes
 ![Current Repos component with fictional data; theme applied by the capture harness, without app shell.](assets/legacy-seqoya-repos-fixture.png)
 
 Compare the separately authored [successor specimen](reference.html) and see [capture provenance](assets/README.md).
+
+## Subscriptions Routing tab
+
+Seqoya shows Routing beside Subscriptions and Vigor when the local feature flag `seqoya_subscriptions_routing` is enabled. Disabling the flag while Routing is selected returns the window to Subscriptions. Changing the flag preserves the current selection on the other tabs.

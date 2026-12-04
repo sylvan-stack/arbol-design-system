@@ -2,9 +2,10 @@
   export const providerTabInsignia: Record<string, string> = {
     Subscriptions: 'Providers Subscriptions Metrics',
     Vigor: 'Subscriptions Vigor Pressure',
-    'Brain Recipe Routing': 'Subscription and Model routing',
+    Routing: 'Subscription and Model routing',
   };
-  const providerTabs = Object.keys(providerTabInsignia);
+  const allTabs = Object.keys(providerTabInsignia);
+  const standardTabs = allTabs.filter(item => item !== 'Routing');
 </script>
 
 <script lang="ts">
@@ -15,10 +16,11 @@
   import type { VigorView } from '../sections/seqoya-vigor';
 
   let {
-    tab = $bindable('Subscriptions'), subscriptions, vigor, onRefreshSubscriptions, onRefreshVigor,
+    tab = $bindable('Subscriptions'), routingEnabled = false, subscriptions, vigor, onRefreshSubscriptions, onRefreshVigor,
     onTabChange, onOpenUsage, onRenameSubscription,
   }: {
     tab?: string;
+    routingEnabled?: boolean;
     subscriptions?: SubscriptionView;
     vigor?: VigorView;
     onRefreshSubscriptions?: () => void;
@@ -27,10 +29,17 @@
     onOpenUsage?: OpenSubscriptionUsage;
     onRenameSubscription?: RenameSubscription;
   } = $props();
+
+  $effect.pre(() => {
+    if (!routingEnabled && tab === 'Routing') {
+      tab = 'Subscriptions';
+      onTabChange?.(tab);
+    }
+  });
 </script>
 
 <div class="stack">
-  <Tabs label="Intelligence Providers" items={providerTabs} bind:value={tab} onChange={onTabChange}>
+  <Tabs label="Intelligence Providers" items={routingEnabled ? allTabs : standardTabs} bind:value={tab} onChange={onTabChange}>
     {#snippet panel(tab)}
       {#if tab === 'Subscriptions'}
         <SubscriptionList embedded view={subscriptions} onRefresh={onRefreshSubscriptions}
@@ -38,7 +47,7 @@
       {:else if tab === 'Vigor'}
         <VigorPanel view={vigor} onRefresh={onRefreshVigor} />
       {:else}
-        <div class="panel"><p class="muted">Brain Recipe Routing controls will appear here.</p></div>
+        <div class="panel"><p class="muted">Routing controls will appear here.</p></div>
       {/if}
     {/snippet}
   </Tabs>
