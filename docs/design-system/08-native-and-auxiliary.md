@@ -142,6 +142,10 @@ arbol:design_handoff_oaken/README.md
 
 ## Arbol Flags
 
+The Dock and app switcher show **Arbol Flags** with an ivory leaf pennant on a deep green tile.
+
+![Arbol Flags application icon](../../src/assets/ArbolFlags.svg)
+
 The standalone window shows the local AppConfig profile path and one switch per flag key. New keys start off. Adding and toggling save immediately. Removal asks for confirmation because it also removes the flag's attributes. Reload reads external changes and lets the owner recover from a failed read or a conflicting edit.
 
 <!-- sources:

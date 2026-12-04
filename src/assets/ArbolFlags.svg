@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <title>Arbol Flags</title>
+  <defs>
+    <linearGradient id="forest" x1="0" y1="0" x2=".85" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#418573"/><stop offset=".48" stop-color="#205e50"/><stop offset="1" stop-color="#103e38"/>
+    </linearGradient>
+    <linearGradient id="cloth" x1="0" x2=".95" y1="0" y2=".43" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff5ce"/><stop offset=".42" stop-color="#fffbe7"/><stop offset=".7" stop-color="#eacb87"/><stop offset="1" stop-color="#ffe7ad"/>
+    </linearGradient>
+    <linearGradient id="pole">
+      <stop stop-color="#bb8847"/><stop offset=".45" stop-color="#efcd89"/><stop offset="1" stop-color="#f8dfaa"/>
+    </linearGradient>
+  </defs>
+  <rect x="49" y="55" width="414" height="412" rx="96" fill="#061e1a" opacity=".19"/>
+  <rect x="50" y="49" width="412" height="412" rx="96" fill="url(#forest)"/>
+  <rect x="52" y="51" width="408" height="408" rx="94" fill="none" stroke="#a9d8bd" stroke-opacity=".35" stroke-width="2"/>
+  <path d="M173 162 Q218 124 279 150 Q331 173 368 148 L347 206 L370 251 Q333 277 275 254 Q219 232 173 269 Z" fill="#0c382f" opacity=".52" transform="translate(0 6)"/>
+  <path d="M173 158 Q220 122 281 149 Q332 171 372 145 L351 202 L374 247 Q334 275 276 251 Q219 229 173 266 Z" fill="url(#cloth)"/>
+  <path d="M173 158 Q220 122 281 149 Q332 171 372 145" fill="none" stroke="#fff9de" stroke-width="3" stroke-linecap="round"/>
+  <path d="M211 212 C208 186 230 166 264 163 C262 195 244 216 218 215 C230 199 239 187 248 178 C233 187 222 200 211 212 Z" fill="#30624e"/>
+  <rect x="158" y="138" width="16" height="228" rx="8" fill="#0c382f" opacity=".44" transform="translate(0 4)"/>
+  <rect x="157" y="135" width="17" height="230" rx="8.5" fill="url(#pole)"/>
+  <circle cx="165.5" cy="134" r="13" fill="#f3d9a1"/>
+</svg>
