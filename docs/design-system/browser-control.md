@@ -1,45 +1,156 @@
 ---
 role: authored
 ---
-# Browser control
+# Arbol Browser
 
-The maintained BrowserControl component is the trusted browser-shell presentation for BRW-2.4 and BRW-2.13. ArbolBrowser composes it with a clearly labelled fictional page. The application adapter supplies actual host state; preview interactions change local data only.
+The design of the signed Arbol Browser's window. The window has a toolbar, a sidebar with one card per profile, and the live website. The owner chose this sidebar-cards layout as the Browser's design on 5 December 2026 (BRW-D50). The Browser specification [BRW-6](/Users/msix/Artifacts/arbol-browser/specs/06-the-browser-window.md) states what the window must do. This chapter states how it looks and which examples show it.
 
-## Owner, privacy and availability
+Three words mark the standing of a statement where it matters. **Decided** is the owner's decision. **Shipped** is what installed Build `5d` draws. **Proposed** rests on BRW-D51 to BRW-D55, which wait for the owner.
 
-Show the controller, page availability and input readiness separately. User control says **Private**, including when dormant sharing grants exist. Share adds a recipient without returning control. Return names a connected, granted agent and requires an idle, ready page; the host additionally checks native quiescence synchronously. A busy refusal preserves the owner and generation and asks the person to finish or cancel the interaction.
+## Status of this design
 
-Taking control immediately displays user/private with **Taking control…** and unavailable input. Keep Return, navigation and recovery disabled while draining. Take and close stay reachable independently of ordinary pending work. Stop sharing names each recipient; closing never grants another agent access. No timer, navigation, sign-in or successful preview interaction returns control automatically.
+| Part | Standing |
+|---|---|
+| Sidebar-cards layout, toolbar and profile cards | Decided (BRW-D50). Shipped. |
+| **Private** label, separate page availability and input readiness | Required by BRW-2.4 and BRW-2.17. Not shipped. |
+| Take control as a visible button | Proposed (BRW-D52). Shipped inside a collapsed Tab actions group. |
+| One wording for the shell and the examples | Proposed (BRW-D53). The shell and the examples differ in four strings. |
+| Values taken from the Redwood tokens | Proposed (BRW-D54). The shell keeps its own copies, three of which have drifted. |
+| Examples of every state in this layout | Proposed (BRW-D55). Only the layout and profile switching have examples today. |
 
-Unresponsive, crashed and unavailable are distinct from the owner. Recovery explains that unsaved page state may be lost, then requires an explicit confirmation. It preserves user control, invalidates old actions and grants no lease. The production host retains original failure history and enforces bounded replacement.
+The differences are listed, with the files that show them, under [Known problems in Build 5d](/Users/msix/Artifacts/arbol-browser/specs/06-the-browser-window.md#known-problems-in-build-5d).
 
-## Navigation, layout and focus
+## Window regions
 
-Use named buttons, an accessible address field and visible keyboard focus. The signed toolbar keeps the accessible name **Address** and supports Enter without a separate Submit button. State refresh preserves the address draft. Tab buttons use stable identities and expose the current selection. Titles and history availability are projected only to the authenticated owner shell. They do not reach an agent through the tab API.
+| Region | Size and place |
+|---|---|
+| Toolbar | 48 pixels high, across the top. Its first 82 pixels are left free for the macOS window controls. |
+| Sidebar | 216 pixels wide, on the left below the toolbar. 168 pixels in a window narrower than 720 pixels. |
+| Website | Everything else. The live page and its input shield stay clear of the toolbar and the sidebar. |
 
-Foreground selection is distinct from ordinary pending work. While selecting, fence every tab-target action, including an otherwise eligible Take and Close tab; Close Window/native close remain independent. Consume the real active tab from every accepted versioned snapshot (the host sends it first), keep visual tab order separately and never infer selection from an unversioned reply. First/fallback native activation precedes publication. Ordinary background popups preserve an existing selection. The Selecting example starts with eligible Take and offers separate local selection/pending controls to show that ordinary pending alone does not disable Take.
+The ordinary title bar is hidden. Dragging the empty toolbar background moves the window. The sidebar has 8 pixels of padding and scrolls on its own. The toolbar and sidebar sit on the panel surface with a one-pixel border towards the website. A temporary Build frames the window as [Native and auxiliary surfaces](08-native-and-auxiliary.md) describes.
 
-The signed Browser uses one 48-pixel toolbar for the native window controls, Back, Forward, Reload and the address field. The ordinary title bar is hidden. The live website and its input shield occupy the area below the toolbar and beside the independently scrollable sidebar. Share, Return control, Take control and Recover page are available in Tab actions when relevant. The isolated BrowserControl story continues to exercise all ownership and recovery states. The design uses semantic theme, surface, focus and status tokens. The application shell uses the Redwood baseline and system font fallback without external assets.
+## Toolbar
+
+Back, Forward and Reload are 28-pixel square buttons drawn with the arrows ←, → and ↻, with their names as accessible labels and tooltips. They are 2 pixels apart, and 10 pixels separate them from the Address field.
+
+The Address field fills the remaining width and is 30 pixels high. Its accessible name is **Address** and its placeholder is **Enter address**. Enter navigates, and there is no separate submit button. An address without a scheme is opened with `https://`. With no open tab, an address opens a new tab. A state refresh keeps the draft.
+
+Navigation is available only while the person controls the selected tab and no handoff is under way. Back and Forward are also disabled without history in their direction. Titles and history availability reach only the authenticated owner shell, never an agent.
+
+## Profile cards
+
+The sidebar starts with the heading **Profiles** and the New tab button, a plus sign of the same 28-pixel size. Below them, every profile is one card, 6 pixels apart.
+
+| Part of a card | Design |
+|---|---|
+| Card | 7-pixel corners and 3 pixels of padding. A 3-pixel leading edge in the profile's colour. A one-pixel border that mixes 38% of that colour into the border colour. A tint of 8% of that colour over the panel, and 17% for the selected profile. |
+| Name | A row at least 30 pixels high: a 7-pixel dot in the profile's colour, then the name. The selected profile, and one that is opening, is in semibold. |
+| Tabs | One row per open tab, at least 28 pixels high, indented under the name: a marker 4 pixels wide and 12 high, then the page title. Every second row carries a 10% tint of the profile's colour. |
+| Selected tab | Its row sits on the inset surface with 6-pixel corners, and a 2-pixel line in the profile's colour runs down its leading edge. |
+| Close | A 24-pixel × button on each tab of the selected profile. Tabs of other profiles have none. |
+
+Cards take their colour from this sequence by their place in the list, starting again after twelve: `#d7a479`, `#dcb464`, `#b8c56d`, `#92c18d`, `#70bdaf`, `#7ac0d4`, `#8caee5`, `#9fa0e8`, `#be9cdd`, `#d59ac5`, `#de92a3`, `#de9c83`. The first tab's marker takes the profile's colour. The second to seventh take `#dcb464`, `#92c18d`, `#7ac0d4`, `#9fa0e8`, `#d59ac5` and `#de9c83`.
+
+A name is the profile's saved display name. Without one, `default` reads **Default**, a Seqoya profile reads **Seqoya ·** and the last eight characters of its identifier, and any other identifier is shown with its words capitalised. A profile that cannot be used reads **(unavailable)** after its name, is dimmed and cannot be selected.
+
+A card keeps its tab titles while another profile is selected. Selecting a name opens that profile. Selecting a tab title in another card opens that profile and that tab, in the same window. A name or title that does not fit ends in an ellipsis, with the full text in its tooltip.
+
+New tab opens a tab in the selected profile. At seven open tabs it is disabled, and its tooltip says to close a tab first.
+
+## State of the selected tab
+
+The window always shows three facts about the selected tab and keeps them apart.
+
+| Fact | Shown as |
+|---|---|
+| Who controls it | **Private** while the person controls the tab, also when sharing grants exist. The agent's label followed by **controls this tab** under agent control, as in **Example agent controls this tab**. **Taking control…** during a handoff. **No open tabs** without a tab. |
+| Page availability | Ready, unresponsive, crashed or unavailable. Anything but ready is a warning. |
+| Input readiness | **Input ready** or **Input unavailable**. |
+
+Taking control shows the person's private control at once, with **Taking control…** and unavailable input. An agent-controlled tab whose page has crashed shows both the agent's label and the crash.
+
+Proposed (BRW-D52): the state and the Take control button form one block that stays in view while the profile cards scroll. Shipped: one status line below the cards, empty while the person controls a ready tab.
+
+Messages use the same place. A refused request and a lost connection to the Browser host are alerts in the failure colour. **Connecting to browser…**, **Browser state unavailable**, **Selecting tab…** and **Opening profile…** are status text in the muted colour. **Opening profile…** appears on the card of the profile that is starting.
+
+## Control actions
+
+**Take control** is the primary action. It is offered whenever an agent controls the selected tab, and it stays available while other requests are pending. Closing a tab and closing the window stay available in the same way.
+
+The other actions form the **Tab actions** group and appear only when they apply.
+
+| Action | Offered when |
+|---|---|
+| Agent chooser | The person controls the tab and one or more agents are connected. |
+| **Share** | The person controls an idle tab and the chosen agent has no grant yet. Sharing adds a recipient and does not return control. |
+| **Return control** | The chosen agent has a grant, the page is ready and input is ready. The host also checks that no native interaction is under way. A refusal keeps the owner and the generation, and asks the person to finish or cancel the interaction. |
+| **Stop sharing with** and the agent's label | Once for each agent that holds a grant. |
+| **Recover page** | The person controls the tab and its page is not ready. |
+
+Recovery asks first. Its confirmation reads **Recovery discards unsaved page state. Interrupted actions will not be replayed.** and offers **Keep page** and **Recover and discard page state**. Recovery keeps the person in control, makes old actions invalid and grants no lease.
+
+While a tab selection is under way, every action aimed at a tab is fenced, including an otherwise eligible Take control and Close tab. Closing the window stays independent. Return control, navigation and recovery stay disabled during a handoff. No timer, navigation, sign-in or successful action returns control on its own, and closing never gives another agent access.
+
+Every control is a named button or field with a visible focus ring, 2 pixels in the focus colour. A state refresh leaves focus on the control that had it. Tab buttons keep stable identities and mark the current selection.
+
+## Wording
+
+| Where | Text |
+|---|---|
+| Person in control | Private |
+| Agent in control | The agent's label, then: controls this tab |
+| Handoff | Taking control… |
+| No tab | No open tabs |
+| Input | Input ready · Input unavailable |
+| Tab selection under way | Selecting tab… |
+| Profile starting | Opening profile… |
+| Host not yet connected | Connecting to browser… |
+| Host unreachable | Browser state unavailable |
+| Recovery confirmation | Recovery discards unsaved page state. Interrupted actions will not be replayed. |
+| Recovery buttons | Keep page · Recover and discard page state |
+| Seven tabs open | Close a tab before opening an eighth tab in this profile |
+
+Proposed (BRW-D53): this list is the one wording for the shell and the examples. Shipped: the shell says **Updating tabs…**, **Cancel** and **Recover page** in their places, and its recovery sentence stops after the first sentence.
+
+## Colour, type and size
+
+The window uses the Redwood theme and the system font at 13 pixels. It loads no outside asset, so it carries no web font.
+
+| Use | Token | Redwood value |
+|---|---|---|
+| Website backdrop | `--canvas` | `oklch(0.235 0.013 42)` |
+| Toolbar, sidebar | `--panel` | `oklch(0.28 0.013 42)` |
+| Fields, selected rows, hover | `--inset` | `oklch(0.325 0.013 42)` |
+| Lines | `--border` | `oklch(0.385 0.016 42)` |
+| Text | `--text` | `#f9f5f0` |
+| Status text | `--muted` | `#d9d0c6` |
+| Focus ring | `--focus` | `#ffe2b8` |
+| Alerts | `--failure` | `#ffb6b0` |
+
+The window is denser than the Arbol workspaces. Its controls are 28 to 30 pixels high with 6-pixel corners, where the workspaces use the 36-pixel control height and 9-pixel radius of [Foundations](01-foundations.md). Disabled controls are drawn at 55% opacity.
+
+Proposed (BRW-D54): the shell takes these values from the design system's tokens and does not follow the theme the person chose in Arbol. Shipped: the shell's stylesheet holds its own copies, with the panel at `0.275`, the inset at `0.305` and the border at `0.38 0.015`.
 
 ## Maintained examples
 
-The BrowserPage preview suppresses ordinary Copy and Cut in its shell and fictional page. Cut leaves selected note text in place. Paste and normal editing remain available. The production Browser disables the native Edit commands and guards writes to the macOS general clipboard.
+**Components/Browser Profile Navigation** holds the examples of this layout. Signed Browser shows the toolbar, the cards, switching between two fictional accounts on the same site, and the seven-tab limit. Compact shows the narrow sidebar. App-owned Startup shows the Browser's launch window with the signed app icon, a forest-green tile with a cream globe and a warm navigation arrow. Foreground Subscription Open shows the running Browser brought forward with its selection intact.
 
-Components/BrowserControl includes Private, Selecting, SharedPrivate, AgentControl, TakingControl, Unresponsive, Crashed, Unavailable, NoAgents, BusyRefusal, RequestRefused, Loading, Empty, ConcurrentTabs, LongLabel and BrowserPage. The composed page demonstrates local Share/Return, explicit pending Take completion, recovery confirmation, close and independent tabs. Completion/reset buttons are labelled local preview controls; they are not production methods or test machinery.
+The Signed Browser example has two known faults. It draws its surfaces with a token, `--surface`, that no stylesheet defines, so the toolbar, the sidebar and the card tints are transparent. It also uses the design system's font where the shell uses the system font.
 
-## Profile and website tabs
+**Components/BrowserControl** holds sixteen states of control and recovery: Private, Selecting, SharedPrivate, AgentControl, TakingControl, Unresponsive, Crashed, Unavailable, NoAgents, BusyRefusal, RequestRefused, Loading, Empty, ConcurrentTabs, LongLabel and BrowserPage. They are drawn in an earlier stacked layout that is not the Browser's design. Read them for the states and for when each action is enabled, not for the layout. Proposed (BRW-D55): the same states are shown again in the sidebar-cards layout, and the stacked layout then leaves the catalog. Until then this layout has no example of the tab state, the control actions or the messages.
 
-The local Browser preview shows the profile list on the left and tabs for the selected profile across the top. A profile row contains its saved display name and live tab count. At 960 pixels wide and 520 pixels high, it also shows the open website hostnames. Compact windows retain the profile name and count. The list and tab strip can scroll independently. Selecting a profile restores its own selected tab, or shows an empty page area with the address field available. New and close tab actions apply to the active profile. Profile and tab selection use named keyboard-focusable buttons with distinct current and focus states.
+The BrowserPage example suppresses Copy and Cut in its shell and its fictional page. Cut leaves the selected text in place. Paste and normal editing remain available. The production Browser disables the native Edit commands and guards writes to the macOS general clipboard. Completion and reset buttons in the examples are labelled local preview controls. They are neither production methods nor test machinery.
 
-BrowserProfiles provides two fictional identities on the same site, an ordinary profile and an empty profile. Switch among them to check that the tab strip and each page draft stay with their profile. The Browser preview and the design examples use the same navigation module and stylesheet. The Browser host owns Chromium sessions and validates the selected profile and tab before accepting a chrome action. The shell receives names, tab identities, and hostnames. The fictional page never signs in or reads actual browser state.
+## Local preview
 
-Each profile appears as a single color-accented card in the signed Browser sidebar. Its open tab titles remain visible when another profile is active. Individual tab markers distinguish the tabs within a card. Selecting a tab in another card switches to that profile and page in the same window. The plus button opens a tab in the active profile, with a maximum of seven. Close a tab in that profile to free a slot. The signed sidebar offers browsing controls and profile selection. An unavailable profile is labelled and cannot be selected.
+The local Browser preview, started with `npm run demo`, has a different layout that is not the signed Browser's design: the profile list on the left and the tabs of the selected profile across the top (BRW-5.7). A profile row holds its saved name and its number of live tabs. From 960 pixels of width and 520 of height it also shows the hostnames of its open websites. The Multiple Profiles example and the Browser Profiles page show this layout, and they share one navigation module and one stylesheet with the preview. Proposed (BRW-D51): the preview keeps this layout as a demonstration tool.
 
 ## One visible profile window
 
-Selecting a profile changes the tab list and live page inside the same native Browser window. The first click immediately highlights the target row and shows **Opening profile…** while its isolated session starts. The current page and tab list stay associated with their profile until the switch succeeds. Returning to an open profile immediately shows its selected tab, draft and sign-in. A profile that cannot open leaves the current page available. An agent attachment leaves the visible profile alone.
+Selecting a profile changes the cards' selection and the live page inside the same native Browser window. The first click highlights the target card at once and shows **Opening profile…** while its isolated session starts. The current page and tab list stay with their profile until the switch succeeds. Returning to an open profile shows its selected tab, draft and sign-in at once. A profile that cannot open leaves the current page available. An agent attachment leaves the visible profile alone.
 
-The Signed Browser story demonstrates the in-place switch with two fictional accounts on the same site. Build `3e` uses a different native window for each profile, so the story illustrates the accepted design for a successor. The App-owned startup story focuses its profile controls while the engine starts. Foreground Subscription Open focuses the already-running Browser with its current selection intact while the subscription is verified. The App-owned startup story uses the signed app icon. Its forest-green tile contains a cream globe and a warm navigation arrow.
+Build `3e` used a native window for each profile. The host now keeps the profiles in one window. Foreground Subscription Open focuses the running Browser with its current selection intact while the subscription is verified.
 
 ## Native and production boundary
 
@@ -50,16 +161,20 @@ The application keeps opaque native ports and recipient-specific projections in 
 Paired source publication is separate from usable production assembly. ABR-10 supplies the sole grants/generation/queue/settlement and final-delivery authority; ABR-11 supplies current-document readiness, latched health and explicit recovery; ABR-29 supplies the real signed host/engine/owner/Build/session assembly. Default startup and the native contribution retain pageAdmission false. ABR-12 owns integrated qualification, including native accessibility/presentation, sender/subframe refusal, privacy races, popup limits, concurrent close and real input. Existing Native evidence retains its exact signed package and limitations. Static Svelte/TypeScript/Storybook compilation supplies no runtime or native qualification.
 
 <!-- sources:
+arbol-browser:@code/src/shell/index.html
+arbol-browser:@code/src/shell/style.css
+arbol-browser:@code/src/shell/control.ts
+arbol-browser:@code/src/host/windows.ts#selectWindowProfile
+arbol-browser:@code/src/host/shell-ipc.ts
+arbol-browser:@code/src/host/projections.ts
+arbol-browser:@code/src/runtime/bootstrap.ts
+arbol-browser:@code/src/demo/browser.cjs
+arbol-design-system:@code/src/pages/BrowserProfiles.svelte
+arbol-design-system:@code/src/stories/browser-profile-navigation.stories.ts
+arbol-design-system:@code/src/components/browser-profile-navigation.mjs
 arbol-design-system:@code/src/components/BrowserControl.svelte
 arbol-design-system:@code/src/sections/browser-control.ts
 arbol-design-system:@code/src/pages/ArbolBrowser.svelte
 arbol-design-system:@code/src/stories/browser-control.stories.ts
-arbol-design-system:@code/src/components/browser-profile-navigation.mjs
-arbol-design-system:@code/src/pages/BrowserProfiles.svelte
-arbol-design-system:@code/src/stories/browser-profile-navigation.stories.ts
-arbol-browser:@code/src/demo/browser.cjs
-arbol-browser:@code/src/host/windows.ts
-arbol-browser:@code/src/host/shell-ipc.ts
-arbol-browser:@code/src/host/projections.ts
-arbol-browser:@code/src/runtime/bootstrap.ts
+arbol-design-system:@code/src/styles/tokens.css
 -->
