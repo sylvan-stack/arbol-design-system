@@ -139,3 +139,12 @@ arbol:renderer/.storybook/main.ts
 arbol:renderer/packages/design-system/gallery/Gallery.svelte
 arbol:design_handoff_oaken/README.md
 -->
+
+## Arbol Flags
+
+The standalone window shows the local AppConfig profile path and one switch per flag key. New keys start off. Adding and toggling save immediately. Removal asks for confirmation because it also removes the flag's attributes. Reload reads external changes and lets the owner recover from a failed read or a conflicting edit.
+
+<!-- sources:
+arbol:@code/tools/feature-flags/Editor.swift
+arbol:@code/tools/feature-flags/Profile.swift
+-->
