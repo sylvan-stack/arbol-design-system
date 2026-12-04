@@ -5,7 +5,7 @@ role: authored
 
 The design of the signed Arbol Browser's window. The window has a toolbar, a sidebar with one card per profile, and the live website. The owner chose this sidebar-cards layout as the Browser's design on 5 December 2026 (BRW-D50). The Browser specification [BRW-6](/Users/msix/Artifacts/arbol-browser/specs/06-the-browser-window.md) states what the window must do. This chapter states how it looks and which examples show it.
 
-Three words mark the standing of a statement where it matters. **Decided** is the owner's decision. **Shipped** is what installed Build `5d` draws. **Proposed** rests on BRW-D51 to BRW-D55, which wait for the owner.
+Two words mark the standing of a statement where it matters. **Decided** is the owner's decision. **Shipped** is what installed Build `5d` draws. The owner decided BRW-D50 to BRW-D55 on 5 December 2026.
 
 ## Status of this design
 
@@ -13,10 +13,10 @@ Three words mark the standing of a statement where it matters. **Decided** is th
 |---|---|
 | Sidebar-cards layout, toolbar and profile cards | Decided (BRW-D50). Shipped. |
 | **Private** label, separate page availability and input readiness | Required by BRW-2.4 and BRW-2.17. Not shipped. |
-| Take control as a visible button | Proposed (BRW-D52). Shipped inside a collapsed Tab actions group. |
-| One wording for the shell and the examples | Proposed (BRW-D53). The shell and the examples differ in four strings. |
-| Values taken from the Redwood tokens | Proposed (BRW-D54). The shell keeps its own copies, three of which have drifted. |
-| Examples of every state in this layout | Proposed (BRW-D55). Only the layout and profile switching have examples today. |
+| Take control as a visible button | Decided (BRW-D52). Shipped inside a collapsed Tab actions group. |
+| One wording for the shell and the examples | Decided (BRW-D53). The shell and the examples differ in four strings. |
+| Values taken from the Redwood tokens | Decided (BRW-D54). The shell keeps its own copies, three of which have drifted. |
+| Examples of every state in this layout | Decided (BRW-D55). Only the layout and profile switching have examples today. |
 
 The differences are listed, with the files that show them, under [Known problems in Build 5d](/Users/msix/Artifacts/arbol-browser/specs/06-the-browser-window.md#known-problems-in-build-5d).
 
@@ -70,7 +70,7 @@ The window always shows three facts about the selected tab and keeps them apart.
 
 Taking control shows the person's private control at once, with **Taking control…** and unavailable input. An agent-controlled tab whose page has crashed shows both the agent's label and the crash.
 
-Proposed (BRW-D52): the state and the Take control button form one block that stays in view while the profile cards scroll. Shipped: one status line below the cards, empty while the person controls a ready tab.
+Decided (BRW-D52): the state and the Take control button form one block that stays in view while the profile cards scroll. Shipped: one status line below the cards, empty while the person controls a ready tab.
 
 Messages use the same place. A refused request and a lost connection to the Browser host are alerts in the failure colour. **Connecting to browser…**, **Browser state unavailable**, **Selecting tab…** and **Opening profile…** are status text in the muted colour. **Opening profile…** appears on the card of the profile that is starting.
 
@@ -111,7 +111,7 @@ Every control is a named button or field with a visible focus ring, 2 pixels in 
 | Recovery buttons | Keep page · Recover and discard page state |
 | Seven tabs open | Close a tab before opening an eighth tab in this profile |
 
-Proposed (BRW-D53): this list is the one wording for the shell and the examples. Shipped: the shell says **Updating tabs…**, **Cancel** and **Recover page** in their places, and its recovery sentence stops after the first sentence.
+Decided (BRW-D53): this list is the one wording for the shell and the examples. Shipped: the shell says **Updating tabs…**, **Cancel** and **Recover page** in their places, and its recovery sentence stops after the first sentence.
 
 ## Colour, type and size
 
@@ -130,7 +130,7 @@ The window uses the Redwood theme and the system font at 13 pixels. It loads no 
 
 The window is denser than the Arbol workspaces. Its controls are 28 to 30 pixels high with 6-pixel corners, where the workspaces use the 36-pixel control height and 9-pixel radius of [Foundations](01-foundations.md). Disabled controls are drawn at 55% opacity.
 
-Proposed (BRW-D54): the shell takes these values from the design system's tokens and does not follow the theme the person chose in Arbol. Shipped: the shell's stylesheet holds its own copies, with the panel at `0.275`, the inset at `0.305` and the border at `0.38 0.015`.
+Decided (BRW-D54): the shell takes these values from the design system's tokens and does not follow the theme the person chose in Arbol. Shipped: the shell's stylesheet holds its own copies, with the panel at `0.275`, the inset at `0.305` and the border at `0.38 0.015`.
 
 ## Maintained examples
 
@@ -138,13 +138,13 @@ Proposed (BRW-D54): the shell takes these values from the design system's tokens
 
 The Signed Browser example has two known faults. It draws its surfaces with a token, `--surface`, that no stylesheet defines, so the toolbar, the sidebar and the card tints are transparent. It also uses the design system's font where the shell uses the system font.
 
-**Components/BrowserControl** holds sixteen states of control and recovery: Private, Selecting, SharedPrivate, AgentControl, TakingControl, Unresponsive, Crashed, Unavailable, NoAgents, BusyRefusal, RequestRefused, Loading, Empty, ConcurrentTabs, LongLabel and BrowserPage. They are drawn in an earlier stacked layout that is not the Browser's design. Read them for the states and for when each action is enabled, not for the layout. Proposed (BRW-D55): the same states are shown again in the sidebar-cards layout, and the stacked layout then leaves the catalog. Until then this layout has no example of the tab state, the control actions or the messages.
+**Components/BrowserControl** holds sixteen states of control and recovery: Private, Selecting, SharedPrivate, AgentControl, TakingControl, Unresponsive, Crashed, Unavailable, NoAgents, BusyRefusal, RequestRefused, Loading, Empty, ConcurrentTabs, LongLabel and BrowserPage. They are drawn in an earlier stacked layout that is not the Browser's design. Read them for the states and for when each action is enabled, not for the layout. Decided (BRW-D55): the same states are shown again in the sidebar-cards layout, and the stacked layout then leaves the catalog. Until then this layout has no example of the tab state, the control actions or the messages.
 
 The BrowserPage example suppresses Copy and Cut in its shell and its fictional page. Cut leaves the selected text in place. Paste and normal editing remain available. The production Browser disables the native Edit commands and guards writes to the macOS general clipboard. Completion and reset buttons in the examples are labelled local preview controls. They are neither production methods nor test machinery.
 
 ## Local preview
 
-The local Browser preview, started with `npm run demo`, has a different layout that is not the signed Browser's design: the profile list on the left and the tabs of the selected profile across the top (BRW-5.7). A profile row holds its saved name and its number of live tabs. From 960 pixels of width and 520 of height it also shows the hostnames of its open websites. The Multiple Profiles example and the Browser Profiles page show this layout, and they share one navigation module and one stylesheet with the preview. Proposed (BRW-D51): the preview keeps this layout as a demonstration tool.
+The local Browser preview, started with `npm run demo`, has a different layout that is not the signed Browser's design: the profile list on the left and the tabs of the selected profile across the top (BRW-5.7). A profile row holds its saved name and its number of live tabs. From 960 pixels of width and 520 of height it also shows the hostnames of its open websites. The Multiple Profiles example and the Browser Profiles page show this layout, and they share one navigation module and one stylesheet with the preview. Decided (BRW-D51): the preview keeps this layout as a demonstration tool.
 
 ## One visible profile window
 
