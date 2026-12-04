@@ -156,6 +156,13 @@
     },
   });
 
+  function openTool(name: string) {
+    trayOpen = false;
+    trunksOpen = false;
+    trayFeedback = `Requested ${name} in this preview.`;
+    trayButton?.focus();
+  }
+
   function quitTray() {
     previewWindows = [];
     trayRunning = false;
@@ -234,6 +241,10 @@
             <button class="tray-command" onkeydown={closeTrayOnEscape}
               aria-keyshortcuts={trayWilloShortcutAvailable ? 'Alt+L' : undefined}
               onclick={() => requestSurface('Willo Station')}>Willo Station</button>
+            {#each ['Arbol Flags', 'Arbol Browser'] as tool}
+              <button class="tray-command" onkeydown={closeTrayOnEscape} onclick={() => openTool(tool)}>Open {tool}</button>
+            {/each}
+            <hr class="rule" />
             <button class="tray-command" onkeydown={closeTrayOnEscape} onclick={quitTray}>Quit</button>
           </div>
         </details>
