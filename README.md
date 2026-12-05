@@ -42,7 +42,7 @@ there on `PORT`, 6011 by default. No command link goes in `~/.local/bin`,
 and nothing is installed in `~/Applications` or `~/.local/share`
 (ARC-5.12–5.14 in `~/Artifacts/arbol/architecture/05-where-arbol-keeps-its-files.md`).
 
-The catalog contains **375 stories**, **80 reusable components/patterns/sections**, and **47 page examples**.
+The catalog contains **397 stories**, **80 reusable components/patterns/sections**, and **47 page examples**.
 
 ## What is included
 

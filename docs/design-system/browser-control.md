@@ -12,13 +12,13 @@ Two words mark the standing of a statement where it matters. **Decided** is the 
 | Part | Standing |
 |---|---|
 | Sidebar-cards layout, toolbar and profile cards | Decided (BRW-D50). Shipped. |
-| **Private** label, separate page availability and input readiness | Required by BRW-2.4 and BRW-2.17. Not shipped. |
-| Take control as a visible button | Decided (BRW-D52). Shipped inside a collapsed Tab actions group. |
-| One wording for the shell and the examples | Decided (BRW-D53). The shell and the examples differ in four strings. |
-| Values taken from the Redwood tokens | Decided (BRW-D54). The shell keeps its own copies, three of which have drifted. |
-| Examples of every state in this layout | Decided (BRW-D55). Only the layout and profile switching have examples today. |
+| **Private** label, separate page availability and input readiness | Required by BRW-2.4 and BRW-2.17. Shown in the examples. Not shipped. |
+| Take control as a visible button | Decided (BRW-D52). Shown in the examples. Shipped inside a collapsed Tab actions group. |
+| One wording for the shell and the examples | Decided (BRW-D53). The examples use it. The shell differs in four strings. |
+| Values of the Redwood tokens | Decided (BRW-D54). The examples take them from the tokens. Three of the shell's copies have drifted. |
+| Examples of every state in this layout | Decided (BRW-D55). Shown under **Components/Browser Window**. |
 
-The differences are listed, with the files that show them, under [Known problems in Build 5d](/Users/msix/Artifacts/arbol-browser/specs/06-the-browser-window.md#known-problems-in-build-5d).
+The shell's differences are listed, with the files that show them, under [Known problems in Build 5d](/Users/msix/Artifacts/arbol-browser/specs/06-the-browser-window.md#known-problems-in-build-5d).
 
 ## Window regions
 
@@ -28,7 +28,7 @@ The differences are listed, with the files that show them, under [Known problems
 | Sidebar | 216 pixels wide, on the left below the toolbar. 168 pixels in a window narrower than 720 pixels. |
 | Website | Everything else. The live page and its input shield stay clear of the toolbar and the sidebar. |
 
-The ordinary title bar is hidden. Dragging the empty toolbar background moves the window. The sidebar has 8 pixels of padding and scrolls on its own. The toolbar and sidebar sit on the panel surface with a one-pixel border towards the website. A temporary Build frames the window as [Native and auxiliary surfaces](08-native-and-auxiliary.md) describes.
+The ordinary title bar is hidden. Dragging the empty toolbar background moves the window. The sidebar's cards have 8 pixels of padding around them and scroll on their own, above the [state of the selected tab](#state-of-the-selected-tab). The toolbar and sidebar sit on the panel surface with a one-pixel border towards the website. A temporary Build frames the window as [Native and auxiliary surfaces](08-native-and-auxiliary.md) describes.
 
 ## Toolbar
 
@@ -65,14 +65,24 @@ The window always shows three facts about the selected tab and keeps them apart.
 | Fact | Shown as |
 |---|---|
 | Who controls it | **Private** while the person controls the tab, also when sharing grants exist. The agent's label followed by **controls this tab** under agent control, as in **Example agent controls this tab**. **Taking control…** during a handoff. **No open tabs** without a tab. |
-| Page availability | Ready, unresponsive, crashed or unavailable. Anything but ready is a warning. |
+| Page availability | **Page ready**, **Page unresponsive**, **Page crashed** or **Page unavailable**. Anything but ready is a warning, in the warning colour. |
 | Input readiness | **Input ready** or **Input unavailable**. |
 
 Taking control shows the person's private control at once, with **Taking control…** and unavailable input. An agent-controlled tab whose page has crashed shows both the agent's label and the crash.
 
-Decided (BRW-D52): the state and the Take control button form one block that stays in view while the profile cards scroll. Shipped: one status line below the cards, empty while the person controls a ready tab.
+Decided (BRW-D52): the state and the Take control button form one block that stays in view while the profile cards scroll. The block is the foot of the sidebar, under a one-pixel line, and the cards scroll above it.
 
-Messages use the same place. A refused request and a lost connection to the Browser host are alerts in the failure colour. **Connecting to browser…**, **Browser state unavailable**, **Selecting tab…** and **Opening profile…** are status text in the muted colour. **Opening profile…** appears on the card of the profile that is starting.
+| Part of the block | Design |
+|---|---|
+| Block | 8 pixels of padding and 6 pixels between its parts. It takes at most 60% of the sidebar's height and scrolls on its own beyond that. |
+| Facts | Who controls the tab on a line of its own, in semibold and the text colour. Page availability and input readiness follow on the next line, 10 pixels apart, in the muted colour. |
+| Take control | A button as wide as the block and 30 pixels high, in the accent colour with semibold text. It follows the facts directly. |
+| Alert | Below Take control, in the failure colour. |
+| Tab actions | A closed group at the end of the block, with one action per row. It is absent when no action applies. |
+
+Shipped: one status line below the cards, empty while the person controls a ready tab.
+
+Messages use the same block. A refused request and a lost connection to the Browser host are alerts. **Connecting to browser…**, **Browser state unavailable** and **Selecting tab…** are status text in the muted colour after the facts, and so is the reason a profile could not be opened. **Opening profile…** is status text on the card of the profile that is starting.
 
 ## Control actions
 
@@ -102,6 +112,7 @@ Every control is a named button or field with a visible focus ring, 2 pixels in 
 | Agent in control | The agent's label, then: controls this tab |
 | Handoff | Taking control… |
 | No tab | No open tabs |
+| Page availability | Page ready · Page unresponsive · Page crashed · Page unavailable |
 | Input | Input ready · Input unavailable |
 | Tab selection under way | Selecting tab… |
 | Profile starting | Opening profile… |
@@ -111,7 +122,7 @@ Every control is a named button or field with a visible focus ring, 2 pixels in 
 | Recovery buttons | Keep page · Recover and discard page state |
 | Seven tabs open | Close a tab before opening an eighth tab in this profile |
 
-Decided (BRW-D53): this list is the one wording for the shell and the examples. Shipped: the shell says **Updating tabs…**, **Cancel** and **Recover page** in their places, and its recovery sentence stops after the first sentence.
+Decided (BRW-D53): this list is the one wording for the shell and the examples, and the examples use it. Shipped: the shell says **Updating tabs…**, **Cancel** and **Recover page** in their places, and its recovery sentence stops after the first sentence.
 
 ## Colour, type and size
 
@@ -127,18 +138,33 @@ The window uses the Redwood theme and the system font at 13 pixels. It loads no 
 | Status text | `--muted` | `#d9d0c6` |
 | Focus ring | `--focus` | `#ffe2b8` |
 | Alerts | `--failure` | `#ffb6b0` |
+| Page warnings | `--warning` | `#ffe0a0` |
+| Take control | `--accent` | `oklch(0.665 0.142 42)` |
+| Text on Take control | `--action-ink` | `#171210` |
 
 The window is denser than the Arbol workspaces. Its controls are 28 to 30 pixels high with 6-pixel corners, where the workspaces use the 36-pixel control height and 9-pixel radius of [Foundations](01-foundations.md). Disabled controls are drawn at 55% opacity.
 
-Decided (BRW-D54): the shell takes these values from the design system's tokens and does not follow the theme the person chose in Arbol. Shipped: the shell's stylesheet holds its own copies, with the panel at `0.275`, the inset at `0.305` and the border at `0.38 0.015`.
+Decided (BRW-D54): the window has these values whatever theme the person chose in Arbol. The design system's component takes them from the tokens. The Browser's Build cannot reach the design system, so the shell keeps one copy of them, written in one place at the values of this table. Shipped: the shell's copy has the panel at `0.275`, the inset at `0.305` and the border at `0.38 0.015`.
 
 ## Maintained examples
 
-**Components/Browser Profile Navigation** holds the examples of this layout. Signed Browser shows the toolbar, the cards, switching between two fictional accounts on the same site, and the seven-tab limit. Compact shows the narrow sidebar. App-owned Startup shows the Browser's launch window with the signed app icon, a forest-green tile with a cream globe and a warm navigation arrow. Foreground Subscription Open shows the running Browser brought forward with its selection intact.
+**Components/Browser Window** holds one example for every state of the window. All of them are drawn by the `BrowserWindow` component, which takes the window's state and reports the person's actions.
 
-The Signed Browser example has two known faults. It draws its surfaces with a token, `--surface`, that no stylesheet defines, so the toolbar, the sidebar and the card tints are transparent. It also uses the design system's font where the shell uses the system font.
+Sixteen examples show control and recovery: Private, Selecting, SharedPrivate, AgentControl, TakingControl, Unresponsive, Crashed, Unavailable, NoAgents, BusyRefusal, RequestRefused, Loading, Empty, ConcurrentTabs, LongLabel and BrowserPage. Seven more show the rest of the window.
 
-**Components/BrowserControl** holds sixteen states of control and recovery: Private, Selecting, SharedPrivate, AgentControl, TakingControl, Unresponsive, Crashed, Unavailable, NoAgents, BusyRefusal, RequestRefused, Loading, Empty, ConcurrentTabs, LongLabel and BrowserPage. They are drawn in an earlier stacked layout that is not the Browser's design. Read them for the states and for when each action is enabled, not for the layout. Decided (BRW-D55): the same states are shown again in the sidebar-cards layout, and the stacked layout then leaves the catalog. Until then this layout has no example of the tab state, the control actions or the messages.
+| Example | Shows |
+|---|---|
+| OpeningProfile | The target card highlighted and reading **Opening profile…**, while the current page stays. |
+| ProfileCannotOpen | The current page kept, and the reason in the block at the foot of the sidebar. |
+| SevenTabs | New tab disabled at seven open tabs. |
+| LongTabTitle | A title that ends in an ellipsis, in the selected profile and in another one. |
+| AgentControlCrashed | The agent's label and the crash together. |
+| HostConnectionLost | The alert, with every request unavailable. |
+| ManyProfilesShortWindow | Twelve profiles in a window 320 pixels high. The cards scroll and Take control stays in view. |
+
+**Components/Browser Profile Navigation** holds the examples of switching profiles. Signed Browser shows switching between two fictional accounts on the same site, and the seven-tab limit. Compact shows the narrow sidebar. Both draw the window through the same component. App-owned Startup shows the Browser's launch window with the signed app icon, a forest-green tile with a cream globe and a warm navigation arrow. Foreground Subscription Open shows the running Browser brought forward with its selection intact.
+
+Decided (BRW-D55): the earlier stacked control panel, Components/BrowserControl, left the catalog on 5 December 2026, once its sixteen states were shown in this layout.
 
 The BrowserPage example suppresses Copy and Cut in its shell and its fictional page. Cut leaves the selected text in place. Paste and normal editing remain available. The production Browser disables the native Edit commands and guards writes to the macOS general clipboard. Completion and reset buttons in the examples are labelled local preview controls. They are neither production methods nor test machinery.
 
@@ -172,9 +198,9 @@ arbol-browser:@code/src/demo/browser.cjs
 arbol-design-system:@code/src/pages/BrowserProfiles.svelte
 arbol-design-system:@code/src/stories/browser-profile-navigation.stories.ts
 arbol-design-system:@code/src/components/browser-profile-navigation.mjs
-arbol-design-system:@code/src/components/BrowserControl.svelte
+arbol-design-system:@code/src/components/BrowserWindow.svelte
 arbol-design-system:@code/src/sections/browser-control.ts
 arbol-design-system:@code/src/pages/ArbolBrowser.svelte
-arbol-design-system:@code/src/stories/browser-control.stories.ts
+arbol-design-system:@code/src/stories/browser-window.stories.ts
 arbol-design-system:@code/src/styles/tokens.css
 -->
