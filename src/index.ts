@@ -1,7 +1,6 @@
 export { default as AsyncFeedback } from './components/AsyncFeedback.svelte';
 export { default as Badge } from './components/Badge.svelte';
 export { default as Button } from './components/Button.svelte';
-export { default as BrowserControl } from './components/BrowserControl.svelte';
 export { default as BrowserWindow } from './components/BrowserWindow.svelte';
 export { default as ArbolBrowser } from './pages/ArbolBrowser.svelte';
 export { default as BrowserProfiles } from './pages/BrowserProfiles.svelte';
