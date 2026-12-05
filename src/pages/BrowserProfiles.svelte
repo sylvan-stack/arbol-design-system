@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import { mountProfileNavigation } from '../components/browser-profile-navigation.mjs';
   import '../components/browser-profile-navigation.css';
+  import BrowserWindow from '../components/BrowserWindow.svelte';
+  import type { BrowserControlAction, BrowserControlState } from '../sections/browser-control';
 
   type Tab = { id: number; site: string; note: string; past?: string[]; future?: string[] };
   type Profile = { id: string; name: string; selected: number | null; tabs: Tab[]; home?: string; workspaceAccount?: string; unavailable?: true };
@@ -30,13 +32,9 @@
   let selected = $state('studio');
   let opening = $state<string>();
   const openedProfiles = new Set(['studio', 'default']);
-  const profileColors = ['#d7a479', '#dcb464', '#b8c56d', '#92c18d', '#70bdaf', '#7ac0d4',
-    '#8caee5', '#9fa0e8', '#be9cdd', '#d59ac5', '#de92a3', '#de9c83'];
-  const tabColors = ['#d7a479', '#dcb464', '#92c18d', '#7ac0d4', '#9fa0e8', '#d59ac5', '#de9c83'];
   let openTimer: ReturnType<typeof setTimeout> | undefined;
   let requested = $state('studio');
   let profileStatus = $state('');
-  let address = $state('');
   let active = $derived(profiles.find(profile => profile.id === selected)!);
   let tab = $derived(active.tabs.find(item => item.id === active.selected));
   let destination = $derived(profiles.find(profile => profile.id === requested));
@@ -133,18 +131,15 @@
     active.tabs = active.tabs.filter(item => item.id !== id);
     if (active.selected === id) active.selected = active.tabs[0]?.id ?? null;
   }
-  function navigate(event: SubmitEvent) {
-    event.preventDefault();
-    const draft = address.trim();
-    if (!draft) return;
-    const url = URL.parse(/^[a-z][a-z0-9+.-]*:/i.test(draft) ? draft : 'https://' + draft);
+  function navigate(address: string) {
+    const url = URL.parse(address);
     if (!url || !['https:', 'http:'].includes(url.protocol) || !url.hostname || url.username || url.password) {
       profileStatus = 'Enter an HTTP or HTTPS address.';
       return;
     }
     profileStatus = '';
     if (!tab) { openTab(url.hostname); return; }
-    (tab.past ??= []).push(tab.site);
+    tab.past = [...(tab.past ?? []), tab.site];
     tab.future = [];
     tab.site = url.hostname;
     tab.note = '';
@@ -153,12 +148,43 @@
     const site = tab?.[direction]?.pop();
     if (!tab || site === undefined) return;
     const other = direction === 'past' ? 'future' : 'past';
-    (tab[other] ??= []).push(tab.site);
+    tab[other] = [...(tab[other] ?? []), tab.site];
     tab.site = site;
     tab.note = '';
   }
   function reload() {
     if (tab) tab.note = '';
+  }
+  /** The signed window draws this state. Every tab is private and ready: control states are in Components/Browser Window. */
+  const windowState = $derived<BrowserControlState>({
+    tabs: active.tabs.map(item => ({ tab: String(item.id), generation: 1, controller: { kind: 'user' }, handoff: 'idle',
+      inputReady: true, pageAvailability: 'ready', visibleTo: [] })),
+    selected: String(active.selected ?? ''),
+    attachments: [],
+    connection: 'ready',
+    titles: Object.fromEntries(active.tabs.map(item => [String(item.id), tabTitle(item)])),
+    history: { back: !!tab?.past?.length, forward: !!tab?.future?.length },
+    profiles: profiles.map(profile => ({ id: profile.id, name: profile.name, unavailable: profile.unavailable,
+      tabs: profile.tabs.map(item => ({ tab: String(item.id), title: tabTitle(item) })) })),
+    profile: selected,
+    opening,
+    profileMessage: profileStatus,
+  });
+  function windowAction({ method, params }: BrowserControlAction) {
+    switch (method) {
+      case 'open_profile': {
+        const profile = profiles.find(entry => entry.id === params.profile);
+        if (profile) openProfile(profile, params.tab === undefined ? undefined : Number(params.tab));
+        break;
+      }
+      case 'select': active.selected = Number(params.tab); break;
+      case 'new_tab': if (params.url) navigate(params.url); else openTab(); break;
+      case 'close_tab': closeTab(Number(params.tab)); break;
+      case 'user_navigate': navigate(params.url ?? ''); break;
+      case 'back': moveHistory('past'); break;
+      case 'forward': moveHistory('future'); break;
+      case 'reload': reload(); break;
+    }
   }
 
 </script>
@@ -180,54 +206,7 @@
     <div class="startup-status" role="status">{profileStatus || 'Opening the subscription profile…'}</div>
   </section>
 {:else if presentation === 'signed'}
-  <section class="profile-example compact-browser" aria-label="Arbol Browser window" tabindex="-1" bind:this={browserWindow}>
-    <header class="compact-toolbar" aria-label="Browser toolbar">
-      <span class="window-controls" aria-hidden="true"><i></i><i></i><i></i></span>
-      <div class="history">
-        <button class="icon" type="button" aria-label="Back" title="Back" disabled={!tab?.past?.length} onclick={() => moveHistory('past')}>←</button>
-        <button class="icon" type="button" aria-label="Forward" title="Forward" disabled={!tab?.future?.length} onclick={() => moveHistory('future')}>→</button>
-        <button class="icon" type="button" aria-label="Reload" title="Reload" disabled={!tab} onclick={reload}>↻</button>
-      </div>
-      <form class="compact-address" onsubmit={navigate}>
-        <input aria-label="Address" inputmode="url" placeholder="Enter address" bind:value={address} autocomplete="off" spellcheck={false} />
-      </form>
-    </header>
-    <div class="compact-body">
-      <aside class="compact-rail" aria-label="Browser navigation">
-        <div class="rail-heading">
-          <strong>Profiles</strong>
-          <button class="icon" type="button" aria-label="New tab" disabled={active.tabs.length >= 7} title={active.tabs.length >= 7 ? "Close a tab before opening an eighth tab" : "New tab"} onclick={() => openTab()}>+</button>
-        </div>
-        <nav aria-label="Browser profiles" aria-busy={opening !== undefined}>
-          {#each profiles as profile, index (profile.id)}
-            <section class="profile-card" class:current={profile.id === selected} style:--profile-color={profileColors[index % profileColors.length]}>
-              <button class="profile-choice" class:opening={profile.id === opening} type="button" disabled={profile.unavailable}
-                aria-current={profile.id === selected ? 'true' : undefined} onclick={() => openProfile(profile)}>
-                <span>{profile.name}{profile.unavailable ? ' (unavailable)' : ''}</span>
-              </button>
-              {#if profile.id === opening}<p class="profile-status opening-status" role="status">Opening profile…</p>{/if}
-              {#if profile.tabs.length}
-                <div class="signed-tabs" role="group" aria-label={'Open tabs in ' + profile.name}>
-                  {#each profile.tabs as item, slot (item.id)}
-                    <div class="tab-row" style:--tab-color={tabColors[slot]}>
-                      <button class="tab-title" type="button" title={tabTitle(item)}
-                        aria-current={profile.id === selected && active.selected === item.id ? 'page' : undefined}
-                        onclick={() => openProfile(profile, item.id)}>{tabTitle(item)}</button>
-                      {#if profile.id === selected}
-                        <button class="icon close" type="button" aria-label={'Close tab: ' + tabTitle(item)} title="Close tab" onclick={() => closeTab(item.id)}>×</button>
-                      {/if}
-                    </div>
-                  {/each}
-                </div>
-              {/if}
-            </section>
-          {/each}
-        </nav>
-        {#if profileStatus}<p class="profile-status" role="status">{profileStatus}</p>{/if}
-      </aside>
-      <main class="fixture-page" aria-label="Fictional website">{@render page()}</main>
-    </div>
-  </section>
+  <BrowserWindow state={windowState} onaction={windowAction} {foreground}>{@render page()}</BrowserWindow>
 {:else}
   <div class="profile-example" bind:this={frame}></div>
   <section bind:this={fixture} hidden={!tab} aria-label="Fictional website">{@render page()}</section>
@@ -265,56 +244,6 @@
   textarea { padding: 8px; color: var(--text); background: var(--canvas); border: 1px solid var(--border); border-radius: var(--radius-md); }
   textarea:focus-visible { outline: 2px solid var(--focus); }
   .signed-profiles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; }
-  button, input, select { padding: 6px 8px; color: var(--text); background: var(--canvas); border: 1px solid var(--border); border-radius: var(--radius-md); }
-  :is(button, input, select):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-  .compact-browser { container-type: inline-size; overflow: hidden; font-size: 13px; }
-  .compact-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 48px;
-    padding: 0 12px 0 14px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-  }
-  .window-controls { display: flex; gap: 7px; width: 58px; flex: none; }
-  .window-controls i { width: 12px; height: 12px; border-radius: 50%; background: var(--negative, #ff5f57); }
-  .window-controls i:nth-child(2) { background: var(--warning, #febc2e); }
-  .window-controls i:nth-child(3) { background: var(--positive, #28c840); }
-  .history { display: flex; gap: 2px; }
-  .compact-address { flex: 1; min-width: 0; }
-  .compact-address input { width: 100%; height: 30px; }
-  .compact-body { display: grid; grid-template-columns: 216px minmax(0, 1fr); min-height: 420px; }
-  @container (max-width: 719px) { .compact-body { grid-template-columns: 168px minmax(0, 1fr); } }
-  .compact-rail { padding: 8px; background: var(--surface); border-right: 1px solid var(--border); }
-  .rail-heading, .tab-row { display: flex; align-items: center; justify-content: space-between; }
-  .rail-heading { padding-left: 7px; margin-bottom: 4px; }
-  .compact-browser button { background: transparent; border-color: transparent; border-radius: 6px; }
-  .compact-browser button:enabled { cursor: pointer; }
-  .compact-browser button:enabled:hover { background: var(--canvas); }
-  .compact-browser button:disabled { opacity: .55; }
-  .icon { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; font-size: 17px; }
-  .close { width: 24px; height: 24px; }
-  .profile-choice { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 30px; text-align: left; }
-  .compact-rail nav { display: grid; gap: 6px; }
-  .profile-card {
-    padding: 3px;
-    border: 1px solid color-mix(in srgb, var(--profile-color) 38%, var(--border));
-    border-inline-start: 3px solid var(--profile-color);
-    border-radius: 7px;
-    background: color-mix(in srgb, var(--profile-color) 8%, var(--surface));
-  }
-  .profile-card.current { background: color-mix(in srgb, var(--profile-color) 17%, var(--surface)); }
-  .profile-choice::before { content: ''; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--profile-color); }
-  .profile-choice:is([aria-current='true'], .opening) { font-weight: 600; }
-  .compact-browser .profile-choice.opening { background: var(--canvas); }
-  .profile-choice span, .tab-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .signed-tabs { margin: 2px 0 3px 7px; padding-inline-start: 3px; }
-  .tab-row:has([aria-current='page']) { background: var(--canvas); border-radius: 6px; }
-  .tab-title { min-width: 0; min-height: 28px; flex: 1; text-align: left; }
-  .tab-title::before { content: ''; display: inline-block; width: 4px; height: 12px; margin-inline-end: 6px; border-radius: 2px; background: var(--tab-color); }
-  .tab-title[aria-current='page'] { box-shadow: inset 2px 0 var(--profile-color); }
-  .profile-status { margin: 6px 4px; }
-  .opening-status { margin-inline-start: 16px; }
-  .fixture-page textarea { width: 100%; }
+  button, select { padding: 6px 8px; color: var(--text); background: var(--canvas); border: 1px solid var(--border); border-radius: var(--radius-md); }
+  :is(button, select):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 </style>
