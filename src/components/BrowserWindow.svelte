@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, type Snippet } from 'svelte';
+  import { onMount, tick, type Snippet } from 'svelte';
   import { browserControls, browserTabLimit, type BrowserControlState, type BrowserControlAction, type BrowserMethod, type BrowserProfileCard } from '../sections/browser-control';
   /** The signed Browser's window in the sidebar-cards layout. Controlled: it draws `state` and reports what the person asks for. */
   let { state: model, onaction, foreground = false, height = 468, children }: {
@@ -12,7 +12,14 @@
   const tabColors = ['#dcb464', '#92c18d', '#7ac0d4', '#9fa0e8', '#d59ac5', '#de9c83'];
   let root = $state<HTMLElement>();
   let address = $state('');
-  const controls = $derived(browserControls(model, ''));
+  let client = $state('');
+  let confirmation = $state<{ tab: string; generation: number } | null>(null);
+  let confirmRegion = $state<HTMLDivElement>();
+  let recoverTrigger = $state<HTMLButtonElement>();
+  const recipient = $derived(model.attachments.some(entry => entry.id === client) ? client : model.attachments[0]?.id ?? '');
+  const controls = $derived(browserControls(model, recipient));
+  const confirming = $derived(controls.offersRecovery && !!confirmation &&
+    confirmation.tab === controls.tab?.tab && confirmation.generation === controls.tab?.generation);
   const cards = $derived<BrowserProfileCard[]>(model.profiles?.length ? model.profiles : [{ id: 'default', name: 'Default', tabs: [] }]);
   const current = $derived(model.profile ?? cards[0].id);
   const ownTabs = $derived(model.tabs.map(tab => ({ tab: tab.tab, title: model.titles?.[tab.tab] || 'New tab' })));
@@ -27,6 +34,14 @@
   function openProfile(card: BrowserProfileCard, tab?: string) {
     if (card.unavailable || model.opening) return;
     onaction({ method: 'open_profile', params: tab === undefined ? { profile: card.id } : { profile: card.id, tab } });
+  }
+  async function confirmRecovery() {
+    if (!controls.tab) return;
+    confirmation = { tab: controls.tab.tab, generation: controls.tab.generation };
+    await tick(); confirmRegion?.querySelector('button')?.focus();
+  }
+  async function cancelRecovery() {
+    confirmation = null; await tick(); recoverTrigger?.focus();
   }
   function navigate(event: SubmitEvent) {
     event.preventDefault();
@@ -92,7 +107,41 @@
             </section>
           {/each}
         </nav>
-        {#if model.profileMessage}<p class="status" role="status">{model.profileMessage}</p>{/if}
+      </div>
+      <div class="tab-state">
+        <div class="facts" role="status" aria-live="polite">
+          <strong>{controls.owner}</strong>
+          {#if controls.tab}<span class:warning={controls.warning}>{controls.availability}</span><span>{controls.input}</span>{/if}
+          {#if controls.status}<span>{controls.status}</span>{/if}
+          {#if model.profileMessage}<span>{model.profileMessage}</span>{/if}
+        </div>
+        {#if controls.offersTake}<button class="primary" type="button" disabled={!controls.take} onclick={() => act('take')}>Take control</button>{/if}
+        {#if model.problem}<p class="problem" role="alert">{model.problem}</p>{/if}
+        {#if controls.actions}
+          <details>
+            <summary>Tab actions</summary>
+            <div class="actions">
+              {#if controls.offersSharing}
+                <select aria-label="Agent" value={recipient} onchange={(event) => (client = event.currentTarget.value)} disabled={!controls.available}>
+                  {#each model.attachments as entry (entry.id)}<option value={entry.id}>{entry.label}</option>{/each}
+                </select>
+                <button type="button" disabled={!controls.share} onclick={() => act('share', { client: recipient })}>Share</button>
+                <button type="button" disabled={!controls.returnControl} onclick={() => act('return', { client: recipient })}>Return control</button>
+              {/if}
+              {#if controls.offersRecovery}<button type="button" bind:this={recoverTrigger} disabled={!controls.recover} onclick={confirmRecovery}>Recover page</button>{/if}
+              {#each controls.tab?.visibleTo ?? [] as grant (grant)}
+                <button type="button" disabled={!controls.available} onclick={() => act('stop_sharing', { client: grant })}>Stop sharing with {model.attachments.find(entry => entry.id === grant)?.label ?? 'disconnected agent'}</button>
+              {/each}
+              {#if confirming}
+                <div bind:this={confirmRegion} class="recovery" role="group" aria-label="Confirm recovery">
+                  <p>Recovery discards unsaved page state. Interrupted actions will not be replayed.</p>
+                  <button type="button" onclick={cancelRecovery}>Keep page</button>
+                  <button type="button" disabled={!controls.recover} onclick={() => { confirmation = null; act('recover'); }}>Recover and discard page state</button>
+                </div>
+              {/if}
+            </div>
+          </details>
+        {/if}
       </div>
     </aside>
     <main class="page" aria-label="Fictional website">{@render children?.()}</main>
@@ -138,7 +187,7 @@
   .rail-heading, .tab-row { display: flex; align-items: center; justify-content: space-between; }
   .rail-heading { margin-bottom: 4px; padding-left: 7px; }
   nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  button, input {
+  button, input, select {
     border: 1px solid transparent;
     border-radius: 6px;
     background: transparent;
@@ -146,11 +195,11 @@
     padding: 4px 7px;
     font: inherit;
   }
-  input { min-width: 0; border-color: var(--border); background: var(--inset); }
-  button { cursor: pointer; }
-  button:hover:enabled:not([aria-disabled='true']) { background: var(--inset); }
-  button:disabled, button[aria-disabled='true'], input:disabled { opacity: .55; cursor: default; }
-  :is(button, input):focus-visible, .browser-window:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  input, select { min-width: 0; border-color: var(--border); background: var(--inset); }
+  button, summary { cursor: pointer; }
+  button:hover:enabled:not([aria-disabled='true']), summary:hover { background: var(--inset); }
+  button:disabled, button[aria-disabled='true'], input:disabled, select:disabled { opacity: .55; cursor: default; }
+  :is(button, input, select, summary):focus-visible, .browser-window:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
   .icon { display: grid; place-items: center; width: 28px; height: 28px; flex: none; padding: 0; font-size: 17px; line-height: 1; }
   .close { width: 24px; height: 24px; font-size: 15px; }
   .profile-card {
@@ -175,5 +224,18 @@
   .tab-title[aria-current='page'] { box-shadow: inset 2px 0 var(--profile-color); }
   .tab-row:nth-child(even) .tab-title { background: color-mix(in srgb, var(--profile-color) 10%, var(--panel)); }
   .status { margin: 6px 4px; color: var(--muted); overflow-wrap: anywhere; }
+  /* The state of the selected tab stays in view at the foot of the sidebar while the cards scroll. */
+  .tab-state { display: grid; gap: 6px; flex: none; max-height: 60%; padding: 8px; overflow-y: auto; border-top: 1px solid var(--border); }
+  .facts { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0 4px; color: var(--muted); overflow-wrap: anywhere; }
+  .facts strong { flex-basis: 100%; color: var(--text); font-weight: 600; }
+  .facts .warning { color: var(--warning); }
+  .primary { width: 100%; min-height: 30px; background: var(--accent); color: var(--action-ink); font-weight: 600; }
+  .primary:hover:enabled { background: var(--accent); filter: brightness(1.08); }
+  .problem { margin: 0 4px; color: var(--failure); overflow-wrap: anywhere; }
+  summary { border-radius: 6px; padding: 6px; }
+  .actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin-top: 4px; }
+  .actions button { text-align: left; }
+  .recovery { display: grid; gap: 2px; margin-top: 4px; padding: 6px; border: 1px solid var(--border); border-radius: 6px; }
+  .recovery p { margin: 0 0 4px; color: var(--muted); overflow-wrap: anywhere; }
   .opening-status { margin-inline-start: 16px; }
 </style>
