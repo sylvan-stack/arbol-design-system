@@ -5,20 +5,20 @@ role: authored
 
 The design of the signed Arbol Browser's window. The window has a toolbar, a sidebar with one card per profile, and the live website. The owner chose this sidebar-cards layout as the Browser's design on 5 December 2026 (BRW-D50). The Browser specification [BRW-6](/Users/msix/Artifacts/arbol-browser/specs/06-the-browser-window.md) states what the window must do. This chapter states how it looks and which examples show it.
 
-Two words mark the standing of a statement where it matters. **Decided** is the owner's decision. **Shipped** is what installed Build `5d` draws. The owner decided BRW-D50 to BRW-D55 on 5 December 2026.
+Two words mark the standing of a statement where it matters. **Decided** is the owner's decision. **Shipped** is what installed Build `5e` draws. The owner decided BRW-D50 to BRW-D55 on 5 December 2026.
 
 ## Status of this design
 
 | Part | Standing |
 |---|---|
 | Sidebar-cards layout, toolbar and profile cards | Decided (BRW-D50). Shipped. |
-| **Private** label, separate page availability and input readiness | Required by BRW-2.4 and BRW-2.17. Shown in the examples. Not shipped. |
-| Take control as a visible button | Decided (BRW-D52). Shown in the examples. Shipped inside a collapsed Tab actions group. |
-| One wording for the shell and the examples | Decided (BRW-D53). The examples use it. The shell differs in four strings. |
-| Values of the Redwood tokens | Decided (BRW-D54). The examples take them from the tokens. Three of the shell's copies have drifted. |
+| **Private** label, separate page availability and input readiness | Required by BRW-2.4 and BRW-2.17. Shown in the examples. Shipped. |
+| Take control as a visible button | Decided (BRW-D52). Shown in the examples. Shipped. |
+| One wording for the shell and the examples | Decided (BRW-D53). The examples and the shell use it. The shell has two profile messages the list does not hold. |
+| Values of the Redwood tokens | Decided (BRW-D54). The examples take them from the tokens, and the shell's one copy has the same values. |
 | Examples of every state in this layout | Decided (BRW-D55). Shown under **Components/Browser Window**. |
 
-The shell's differences are listed, with the files that show them, under [Known problems in Build 5d](/Users/msix/Artifacts/arbol-browser/specs/06-the-browser-window.md#known-problems-in-build-5d).
+What Build `5e` still does differently is listed under [Known problems in Build 5e](/Users/msix/Artifacts/arbol-browser/specs/06-the-browser-window.md#known-problems-in-build-5e).
 
 ## Window regions
 
@@ -80,7 +80,7 @@ Decided (BRW-D52): the state and the Take control button form one block that sta
 | Alert | Below Take control, in the failure colour. |
 | Tab actions | A closed group at the end of the block, with one action per row. It is absent when no action applies. |
 
-Shipped: one status line below the cards, empty while the person controls a ready tab.
+Shipped, except that the shell puts the profile message between the facts and Take control.
 
 Messages use the same block. A refused request and a lost connection to the Browser host are alerts. **Connecting to browser…**, **Browser state unavailable** and **Selecting tab…** are status text in the muted colour after the facts, and so is the reason a profile could not be opened. **Opening profile…** is status text on the card of the profile that is starting.
 
@@ -122,7 +122,7 @@ Every control is a named button or field with a visible focus ring, 2 pixels in 
 | Recovery buttons | Keep page · Recover and discard page state |
 | Seven tabs open | Close a tab before opening an eighth tab in this profile |
 
-Decided (BRW-D53): this list is the one wording for the shell and the examples, and the examples use it. Shipped: the shell says **Updating tabs…**, **Cancel** and **Recover page** in their places, and its recovery sentence stops after the first sentence.
+Decided (BRW-D53): this list is the one wording for the shell and the examples, and the examples use it. Shipped. The shell also says **Loading profiles…** while it reads the profiles, and "Could not load or change the Browser profiles." when it cannot. This list does not hold them yet.
 
 ## Colour, type and size
 
@@ -144,7 +144,7 @@ The window uses the Redwood theme and the system font at 13 pixels. It loads no 
 
 The window is denser than the Arbol workspaces. Its controls are 28 to 30 pixels high with 6-pixel corners, where the workspaces use the 36-pixel control height and 9-pixel radius of [Foundations](01-foundations.md). Disabled controls are drawn at 55% opacity.
 
-Decided (BRW-D54): the window has these values whatever theme the person chose in Arbol. The design system's component takes them from the tokens. The Browser's Build cannot reach the design system, so the shell keeps one copy of them, written in one place at the values of this table. Shipped: the shell's copy has the panel at `0.275`, the inset at `0.305` and the border at `0.38 0.015`.
+Decided (BRW-D54): the window has these values whatever theme the person chose in Arbol. The design system's component takes them from the tokens. The Browser's Build cannot reach the design system, so the shell keeps one copy of them, written in one place at the values of this table. Shipped: the shell's copy, in the root block of its stylesheet, has the values of this table.
 
 ## Maintained examples
 
