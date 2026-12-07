@@ -24,7 +24,28 @@
   const current = $derived(model.profile ?? cards[0].id);
   const ownTabs = $derived(model.tabs.map(tab => ({ tab: tab.tab, title: model.titles?.[tab.tab] || 'New tab' })));
   const full = $derived(model.tabs.length >= browserTabLimit);
-  onMount(() => { if (foreground) root?.focus({ preventScroll: true }); });
+  /** The control that has keyboard focus, so that the window can tell when it leaves. */
+  let held: EventTarget | null = null;
+  /** The selected tab's title takes focus when the control that had it leaves the window, or New tab without a tab. */
+  function keepFocus() {
+    if (!(held instanceof Node) || held.isConnected) return;
+    held = null;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    (root?.querySelector<HTMLElement>('.tab-title[aria-current="page"]') ?? root?.querySelector<HTMLElement>('.rail-heading button'))?.focus();
+  }
+  onMount(() => {
+    if (foreground) root?.focus({ preventScroll: true });
+    if (!root) return;
+    const section = root, watcher = new MutationObserver(keepFocus);
+    const took = (event: FocusEvent) => { held = event.target; };
+    // Focus that the person moves away stops counting once the control is seen to remain in the window.
+    const gave = ({ target }: FocusEvent) => setTimeout(() => {
+      if (held === target && target instanceof Node && target.isConnected && document.activeElement !== target) held = null;
+    });
+    section.addEventListener('focusin', took); section.addEventListener('focusout', gave);
+    watcher.observe(section, { childList: true, subtree: true });
+    return () => { watcher.disconnect(); section.removeEventListener('focusin', took); section.removeEventListener('focusout', gave); };
+  });
   function act(method: BrowserMethod, extra: BrowserControlAction['params'] = {}) {
     if (model.selecting) return;
     const target = controls.tab;
@@ -234,6 +255,8 @@
   .facts .warning { color: var(--warning); }
   .primary { width: 100%; min-height: 30px; background: var(--accent); color: var(--action-ink); font-weight: 600; }
   .primary:hover:enabled { background: var(--accent); filter: brightness(1.08); }
+  /* On the accent the focus colour is too faint, so the ring of Take control stands outside it, on the panel. */
+  .primary:focus-visible { outline-offset: 2px; }
   /* Messages stand below Take control, where their length cannot move the button. */
   .message { margin: 0 4px; color: var(--muted); overflow-wrap: anywhere; }
   .problem { margin: 0 4px; color: var(--failure); overflow-wrap: anywhere; }
