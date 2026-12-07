@@ -110,12 +110,12 @@
       </div>
       <div class="tab-state">
         <div class="facts" role="status" aria-live="polite">
-          <strong>{controls.owner}</strong>
+          <strong>{#if controls.agentLabel}<span class="agent-label" dir="auto" title={controls.agentLabel}>{controls.agentLabel}</span>{' '}{/if}<span class="owner-text">{controls.owner}</span></strong>
           {#if controls.tab}<span class:warning={controls.warning}>{controls.availability}</span><span>{controls.input}</span>{/if}
           {#if controls.status}<span>{controls.status}</span>{/if}
-          {#if model.profileMessage}<span>{model.profileMessage}</span>{/if}
         </div>
         {#if controls.offersTake}<button class="primary" type="button" disabled={!controls.take} onclick={() => act('take')}>Take control</button>{/if}
+        {#if model.profileMessage}<p class="message" role="status">{model.profileMessage}</p>{/if}
         {#if model.problem}<p class="problem" role="alert">{model.problem}</p>{/if}
         {#if controls.actions}
           <details>
@@ -225,12 +225,17 @@
   .tab-row:nth-child(even) .tab-title { background: color-mix(in srgb, var(--profile-color) 10%, var(--panel)); }
   .status { margin: 6px 4px; color: var(--muted); overflow-wrap: anywhere; }
   /* The state of the selected tab stays in view at the foot of the sidebar while the cards scroll. */
-  .tab-state { display: grid; gap: 6px; flex: none; max-height: 60%; padding: 8px; overflow-y: auto; border-top: 1px solid var(--border); }
+  .tab-state { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; flex: none; max-height: 60%; padding: 8px; overflow-y: auto; border-top: 1px solid var(--border); }
   .facts { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0 4px; color: var(--muted); overflow-wrap: anywhere; }
-  .facts strong { flex-basis: 100%; color: var(--text); font-weight: 600; }
+  .facts strong { flex-basis: 100%; min-width: 0; color: var(--text); font-weight: 600; }
+  /* An agent's label takes one line and ends in an ellipsis. The words after it stay whole, beside it or below it. */
+  .agent-label { display: inline-block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; vertical-align: bottom; }
+  .owner-text { white-space: nowrap; }
   .facts .warning { color: var(--warning); }
   .primary { width: 100%; min-height: 30px; background: var(--accent); color: var(--action-ink); font-weight: 600; }
   .primary:hover:enabled { background: var(--accent); filter: brightness(1.08); }
+  /* Messages stand below Take control, where their length cannot move the button. */
+  .message { margin: 0 4px; color: var(--muted); overflow-wrap: anywhere; }
   .problem { margin: 0 4px; color: var(--failure); overflow-wrap: anywhere; }
   summary { border-radius: 6px; padding: 6px; }
   .actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin-top: 4px; }

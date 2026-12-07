@@ -59,9 +59,11 @@ export function browserControls(state: BrowserControlState, client: string) {
     take: connected && !state.selecting && !!tab && !user && !!idle,
     closeTab: connected && !state.selecting && !!tab,
     recover: available && !!user && !!idle && tab!.pageAvailability !== 'ready',
-    /** Who controls the selected tab. */
+    /** The label of the agent that controls the selected tab. It is drawn on one line, apart from the words after it. */
+    agentLabel: tab && tab.handoff !== 'taking' && tab.controller.kind === 'agent' ? tab.controller.label : '',
+    /** Who controls the selected tab, in fixed words. Under agent control they follow the agent's label. */
     owner: !tab ? 'No open tabs' : tab.handoff === 'taking' ? 'Taking control…' :
-      tab.controller.kind === 'agent' ? `${tab.controller.label} controls this tab` : 'Private',
+      tab.controller.kind === 'agent' ? 'controls this tab' : 'Private',
     /** Whether the page is available, apart from who controls it. */
     availability: tab ? availability[tab.pageAvailability] : '',
     warning: !!tab && tab.pageAvailability !== 'ready',
