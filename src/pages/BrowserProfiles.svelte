@@ -155,12 +155,10 @@
   function reload() {
     if (tab) tab.note = '';
   }
-  /** The signed window draws this state. Every tab is private and ready: control states are in Components/Browser Window. */
+  /** The signed window draws this state. Every page is ready: the other states are in Components/Browser Window. */
   const windowState = $derived<BrowserControlState>({
-    tabs: active.tabs.map(item => ({ tab: String(item.id), generation: 1, controller: { kind: 'user' }, handoff: 'idle',
-      inputReady: true, pageAvailability: 'ready', visibleTo: [] })),
+    tabs: active.tabs.map(item => ({ tab: String(item.id), inputReady: true, pageAvailability: 'ready' })),
     selected: String(active.selected ?? ''),
-    attachments: [],
     connection: 'ready',
     titles: Object.fromEntries(active.tabs.map(item => [String(item.id), tabTitle(item)])),
     history: { back: !!tab?.past?.length, forward: !!tab?.future?.length },

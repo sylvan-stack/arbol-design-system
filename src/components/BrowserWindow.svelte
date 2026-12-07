@@ -12,14 +12,12 @@
   const tabColors = ['#dcb464', '#92c18d', '#7ac0d4', '#9fa0e8', '#d59ac5', '#de9c83'];
   let root = $state<HTMLElement>();
   let address = $state('');
-  let client = $state('');
-  let confirmation = $state<{ tab: string; generation: number } | null>(null);
+  /** The tab whose recovery waits for the person's confirmation. */
+  let confirmation = $state<string | null>(null);
   let confirmRegion = $state<HTMLDivElement>();
   let recoverTrigger = $state<HTMLButtonElement>();
-  const recipient = $derived(model.attachments.some(entry => entry.id === client) ? client : model.attachments[0]?.id ?? '');
-  const controls = $derived(browserControls(model, recipient));
-  const confirming = $derived(controls.offersRecovery && !!confirmation &&
-    confirmation.tab === controls.tab?.tab && confirmation.generation === controls.tab?.generation);
+  const controls = $derived(browserControls(model));
+  const confirming = $derived(controls.offersRecovery && confirmation === controls.tab?.tab);
   const cards = $derived<BrowserProfileCard[]>(model.profiles?.length ? model.profiles : [{ id: 'default', name: 'Default', tabs: [] }]);
   const current = $derived(model.profile ?? cards[0].id);
   const ownTabs = $derived(model.tabs.map(tab => ({ tab: tab.tab, title: model.titles?.[tab.tab] || 'New tab' })));
@@ -48,9 +46,7 @@
   });
   function act(method: BrowserMethod, extra: BrowserControlAction['params'] = {}) {
     if (model.selecting) return;
-    const target = controls.tab;
-    onaction({ method, params: ['new_tab', 'select'].includes(method) ? extra :
-      { tab: target?.tab, controlGeneration: target?.generation, ...extra } });
+    onaction({ method, params: ['new_tab', 'select'].includes(method) ? extra : { tab: controls.tab?.tab, ...extra } });
   }
   function openProfile(card: BrowserProfileCard, tab?: string) {
     if (card.unavailable || model.opening) return;
@@ -58,7 +54,7 @@
   }
   async function confirmRecovery() {
     if (!controls.tab) return;
-    confirmation = { tab: controls.tab.tab, generation: controls.tab.generation };
+    confirmation = controls.tab.tab;
     await tick(); confirmRegion?.querySelector('button')?.focus();
   }
   async function cancelRecovery() {
@@ -84,7 +80,7 @@
     </div>
     <form class="address" onsubmit={navigate}>
       <input type="text" inputmode="url" aria-label="Address" placeholder="Enter address" autocomplete="off" spellcheck={false}
-        bind:value={address} disabled={!controls.available || (!!controls.tab && !controls.navigate)} />
+        bind:value={address} disabled={!controls.available} />
     </form>
   </header>
   <div class="body">
@@ -119,7 +115,7 @@
                       {#if own}
                         <button class="icon close" type="button" aria-label={'Close tab: ' + item.title} title="Close tab"
                           aria-disabled={controls.closeTab ? undefined : 'true'}
-                          onclick={() => { if (controls.closeTab) act('close_tab', { tab: item.tab, controlGeneration: model.tabs.find(tab => tab.tab === item.tab)?.generation }); }}>×</button>
+                          onclick={() => { if (controls.closeTab) act('close_tab', { tab: item.tab }); }}>×</button>
                       {/if}
                     </div>
                   {/each}
@@ -131,37 +127,23 @@
       </div>
       <div class="tab-state">
         <div class="facts" role="status" aria-live="polite">
-          <strong>{#if controls.agentLabel}<span class="agent-label" dir="auto" title={controls.agentLabel}>{controls.agentLabel}</span>{' '}{/if}<span class="owner-text">{controls.owner}</span></strong>
+          {#if controls.empty}<strong>{controls.empty}</strong>{/if}
           {#if controls.tab}<span class:warning={controls.warning}>{controls.availability}</span><span>{controls.input}</span>{/if}
           {#if controls.status}<span>{controls.status}</span>{/if}
         </div>
-        {#if controls.offersTake}<button class="primary" type="button" disabled={!controls.take} onclick={() => act('take')}>Take control</button>{/if}
         {#if model.profileMessage}<p class="message" role="status">{model.profileMessage}</p>{/if}
         {#if model.problem}<p class="problem" role="alert">{model.problem}</p>{/if}
-        {#if controls.actions}
-          <details>
-            <summary>Tab actions</summary>
-            <div class="actions">
-              {#if controls.offersSharing}
-                <select aria-label="Agent" value={recipient} onchange={(event) => (client = event.currentTarget.value)} disabled={!controls.available}>
-                  {#each model.attachments as entry (entry.id)}<option value={entry.id}>{entry.label}</option>{/each}
-                </select>
-                <button type="button" disabled={!controls.share} onclick={() => act('share', { client: recipient })}>Share</button>
-                <button type="button" disabled={!controls.returnControl} onclick={() => act('return', { client: recipient })}>Return control</button>
-              {/if}
-              {#if controls.offersRecovery}<button type="button" bind:this={recoverTrigger} disabled={!controls.recover} onclick={confirmRecovery}>Recover page</button>{/if}
-              {#each controls.tab?.visibleTo ?? [] as grant (grant)}
-                <button type="button" disabled={!controls.available} onclick={() => act('stop_sharing', { client: grant })}>Stop sharing with {model.attachments.find(entry => entry.id === grant)?.label ?? 'disconnected agent'}</button>
-              {/each}
-              {#if confirming}
-                <div bind:this={confirmRegion} class="recovery" role="group" aria-label="Confirm recovery">
-                  <p>Recovery discards unsaved page state. Interrupted actions will not be replayed.</p>
-                  <button type="button" onclick={cancelRecovery}>Keep page</button>
-                  <button type="button" disabled={!controls.recover} onclick={() => { confirmation = null; act('recover'); }}>Recover and discard page state</button>
-                </div>
-              {/if}
-            </div>
-          </details>
+        {#if controls.offersRecovery}
+          <div class="actions">
+            <button class="recover" type="button" bind:this={recoverTrigger} disabled={!controls.recover} onclick={confirmRecovery}>Recover page</button>
+            {#if confirming}
+              <div bind:this={confirmRegion} class="recovery" role="group" aria-label="Confirm recovery">
+                <p>Recovery discards unsaved page state. Interrupted actions will not be replayed.</p>
+                <button type="button" onclick={cancelRecovery}>Keep page</button>
+                <button type="button" disabled={!controls.recover} onclick={() => { confirmation = null; act('recover'); }}>Recover and discard page state</button>
+              </div>
+            {/if}
+          </div>
         {/if}
       </div>
     </aside>
@@ -208,7 +190,7 @@
   .rail-heading, .tab-row { display: flex; align-items: center; justify-content: space-between; }
   .rail-heading { margin-bottom: 4px; padding-left: 7px; }
   nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  button, input, select {
+  button, input {
     border: 1px solid transparent;
     border-radius: 6px;
     background: transparent;
@@ -216,11 +198,11 @@
     padding: 4px 7px;
     font: inherit;
   }
-  input, select { min-width: 0; border-color: var(--border); background: var(--inset); }
-  button, summary { cursor: pointer; }
-  button:hover:enabled:not([aria-disabled='true']), summary:hover { background: var(--inset); }
-  button:disabled, button[aria-disabled='true'], input:disabled, select:disabled { opacity: .55; cursor: default; }
-  :is(button, input, select, summary):focus-visible, .browser-window:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  input { min-width: 0; border-color: var(--border); background: var(--inset); }
+  button { cursor: pointer; }
+  button:hover:enabled:not([aria-disabled='true']) { background: var(--inset); }
+  button:disabled, button[aria-disabled='true'], input:disabled { opacity: .55; cursor: default; }
+  :is(button, input):focus-visible, .browser-window:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
   .icon { display: grid; place-items: center; width: 28px; height: 28px; flex: none; padding: 0; font-size: 17px; line-height: 1; }
   .close { width: 24px; height: 24px; font-size: 15px; }
   .profile-card {
@@ -249,20 +231,13 @@
   .tab-state { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; flex: none; max-height: 60%; padding: 8px; overflow-y: auto; border-top: 1px solid var(--border); }
   .facts { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0 4px; color: var(--muted); overflow-wrap: anywhere; }
   .facts strong { flex-basis: 100%; min-width: 0; color: var(--text); font-weight: 600; }
-  /* An agent's label takes one line and ends in an ellipsis. The words after it stay whole, beside it or below it. */
-  .agent-label { display: inline-block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; vertical-align: bottom; }
-  .owner-text { white-space: nowrap; }
   .facts .warning { color: var(--warning); }
-  .primary { width: 100%; min-height: 30px; background: var(--accent); color: var(--action-ink); font-weight: 600; }
-  .primary:hover:enabled { background: var(--accent); filter: brightness(1.08); }
-  /* On the accent the focus colour is too faint, so the ring of Take control stands outside it, on the panel. */
-  .primary:focus-visible { outline-offset: 2px; }
-  /* Messages stand below Take control, where their length cannot move the button. */
+  /* Messages stand below the selected tab's state. */
   .message { margin: 0 4px; color: var(--muted); overflow-wrap: anywhere; }
   .problem { margin: 0 4px; color: var(--failure); overflow-wrap: anywhere; }
-  summary { border-radius: 6px; padding: 6px; }
-  .actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin-top: 4px; }
+  .actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .actions button { text-align: left; }
+  .recover { min-height: 30px; border-color: var(--border); }
   .recovery { display: grid; gap: 2px; margin-top: 4px; padding: 6px; border: 1px solid var(--border); border-radius: 6px; }
   .recovery p { margin: 0 0 4px; color: var(--muted); overflow-wrap: anywhere; }
   .opening-status { margin-inline-start: 16px; }
