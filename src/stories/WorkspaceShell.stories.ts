@@ -1,6 +1,5 @@
-import { useArgs } from 'storybook/preview-api';
 import type { Meta, StoryObj } from '@storybook/svelte-vite';
-import Component from '../patterns/WorkspaceShell.svelte';
+import Component from './WorkspaceShellFrame.svelte';
 const meta = {
   title: 'Patterns/WorkspaceShell',
   component: Component,
@@ -24,18 +23,5 @@ export const Default: Story = {
     headerAppearance: 'enabled',
     insignia: { label: 'Lab' },
     trunk: 'trivial',
-  },
-  render: (args) => {
-    const [, updateArgs] = useArgs();
-    return {
-      Component,
-      props: {
-        ...args,
-        trunkSelector: {
-          load: async () => ['trivial', 'research'],
-          select: async (trunk: string) => updateArgs({ trunk }),
-        },
-      },
-    };
   },
 };
