@@ -4,21 +4,26 @@
   import Button from '../components/Button.svelte';
   import { browserTabLimit, type BrowserControlState, type BrowserControlAction, type BrowserProfileCard, type BrowserTab } from '../sections/browser-control';
   type Variant = 'ready' | 'selecting' | 'unresponsive' | 'crashed' | 'unavailable' | 'error' | 'loading' | 'empty'
-    | 'opening-profile' | 'profile-failed' | 'seven-tabs' | 'long-title' | 'host-lost' | 'many-profiles';
+    | 'agent' | 'elsewhere' | 'long-name' | 'opening-profile' | 'profile-failed' | 'seven-tabs' | 'long-title' | 'host-lost' | 'many-profiles';
   let { variant = 'ready' }: { variant?: Variant } = $props();
   const pageTitles = ['Workspace', 'Support center', 'Library', 'Subscription usage', 'Release notes', 'Team calendar', 'Reading list'];
-  const fresh = (tab: string): BrowserTab => ({ tab, inputReady: true, pageAvailability: 'ready' });
+  const agent = 'Example agent';
+  const longName = 'Example agent with a long nonsecret display label for a narrow window';
+  const fresh = (tab: string, agents: string[] = []): BrowserTab => ({ tab, inputReady: true, pageAvailability: 'ready', agents });
   function example(): BrowserControlState {
     const tab = fresh('example-tab-1');
     if (['unresponsive', 'crashed', 'unavailable'].includes(variant)) { tab.pageAvailability = variant as BrowserTab['pageAvailability']; tab.inputReady = false; }
     const tabs = ['empty', 'loading'].includes(variant) ? [] : [tab];
     const titles: Record<string, string> = { 'example-tab-1': pageTitles[0], 'example-tab-2': pageTitles[1] };
-    if (variant === 'selecting') tabs.push(fresh('example-tab-2'));
+    if (['agent', 'crashed'].includes(variant)) tab.agents = [agent];
+    if (variant === 'long-name') tab.agents = [longName, 'Example observer'];
+    if (['selecting', 'agent', 'long-name'].includes(variant)) tabs.push(fresh('example-tab-2'));
+    if (variant === 'elsewhere') tabs.push(fresh('example-tab-2', [agent]));
     if (variant === 'seven-tabs') for (let i = 2; i <= browserTabLimit; i++) { tabs.push(fresh(`example-tab-${i}`)); titles[`example-tab-${i}`] = pageTitles[i - 1]; }
     if (variant === 'long-title') titles['example-tab-1'] = 'Quarterly planning notes for the studio workspace and its shared calendars';
     const profiles: BrowserProfileCard[] = [
       { id: 'studio', name: 'Studio account', tabs: [] },
-      { id: 'personal', name: 'Personal account', tabs: [{ tab: 'personal-tab-1',
+      { id: 'personal', name: 'Personal account', tabs: [{ tab: 'personal-tab-1', agents: variant === 'elsewhere' ? [agent] : [],
         title: variant === 'long-title' ? 'A separate personal draft with a title too long for its card' : 'Workspace' }] },
       { id: 'usage', name: 'Usage plan', tabs: [] },
       { id: 'archive', name: 'Archive', unavailable: true, tabs: [] },
@@ -47,8 +52,8 @@
     model.opening = undefined;
     if (!from || !target || from === target) return;
     parked[from.id] = { tabs: model.tabs, selected: model.selected, titles: model.titles };
-    from.tabs = model.tabs.map(entry => ({ tab: entry.tab, title: model.titles?.[entry.tab] || 'New tab' }));
-    const shown = parked[id] ?? { tabs: target.tabs.map(entry => fresh(entry.tab)), selected: target.tabs[0]?.tab ?? '',
+    from.tabs = model.tabs.map(entry => ({ tab: entry.tab, title: model.titles?.[entry.tab] || 'New tab', agents: entry.agents }));
+    const shown = parked[id] ?? { tabs: target.tabs.map(entry => fresh(entry.tab, entry.agents)), selected: target.tabs[0]?.tab ?? '',
       titles: Object.fromEntries(target.tabs.map(entry => [entry.tab, entry.title])) };
     model.tabs = shown.tabs; model.titles = shown.titles;
     model.selected = tab && shown.tabs.some(entry => entry.tab === tab) ? tab : shown.selected;
@@ -107,6 +112,10 @@
       <Button label="Begin local selection" disabled={model.selecting || model.pending} onclick={() => { model.selecting = true; feedback = 'Local selection pending: closing a tab and Recover page wait until it has finished.'; }} />
       <Button label="Begin ordinary local pending" disabled={model.selecting || model.pending} onclick={() => { model.pending = true; feedback = 'Ordinary local pending: Close tab remains available.'; }} />
       {#if model.selecting}<Button label="Complete local selection" onclick={() => { model.selected = model.tabs[1]?.tab ?? model.selected; model.selecting = false; feedback = 'Local trusted selection synchronized.'; }} />{/if}
+    {/if}
+    {#if variant === 'agent' && current}
+      {#if current.agents?.length}<Button label="End local agent work" onclick={() => { current.agents = []; feedback = 'Local agent work ended. The production window keeps the sign for 30 seconds after the agent’s last call.'; }} />
+      {:else}<Button label="Begin local agent work" onclick={() => { current.agents = [agent]; feedback = 'Local agent work began.'; }} />{/if}
     {/if}
     {#if model.pending}<Button label="Complete local request" onclick={completeLocalRequest} />{/if}
     {#if model.opening && variant === 'opening-profile'}<Button label="Complete local profile opening" onclick={() => showProfile(model.opening!)} />{/if}

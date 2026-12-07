@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick, type Snippet } from 'svelte';
-  import { browserControls, browserTabLimit, type BrowserControlState, type BrowserControlAction, type BrowserMethod, type BrowserProfileCard } from '../sections/browser-control';
+  import { agentSign, browserControls, browserTabLimit, type BrowserCardTab, type BrowserControlState, type BrowserControlAction, type BrowserMethod, type BrowserProfileCard } from '../sections/browser-control';
   /** The signed Browser's window in the sidebar-cards layout. Controlled: it draws `state` and reports what the person asks for. */
   let { state: model, onaction, foreground = false, height = 468, children }: {
     state: BrowserControlState; onaction: (action: BrowserControlAction) => void;
@@ -20,7 +20,7 @@
   const confirming = $derived(controls.offersRecovery && confirmation === controls.tab?.tab);
   const cards = $derived<BrowserProfileCard[]>(model.profiles?.length ? model.profiles : [{ id: 'default', name: 'Default', tabs: [] }]);
   const current = $derived(model.profile ?? cards[0].id);
-  const ownTabs = $derived(model.tabs.map(tab => ({ tab: tab.tab, title: model.titles?.[tab.tab] || 'New tab' })));
+  const ownTabs = $derived<BrowserCardTab[]>(model.tabs.map(tab => ({ tab: tab.tab, title: model.titles?.[tab.tab] || 'New tab', agents: tab.agents })));
   const full = $derived(model.tabs.length >= browserTabLimit);
   /** The control that has keyboard focus, so that the window can tell when it leaves. */
   let held: EventTarget | null = null;
@@ -71,7 +71,7 @@
 </script>
 
 <section class="browser-window" data-theme="redwood" aria-label="Arbol Browser window" tabindex="-1" bind:this={root} style:height="{height}px">
-  <header class="toolbar" aria-label="Browser toolbar">
+  <header class="toolbar" class:agent={!!controls.sign} aria-label="Browser toolbar">
     <span class="window-controls" aria-hidden="true"><i></i><i></i><i></i></span>
     <div class="history">
       <button class="icon" type="button" aria-label="Back" title="Back" disabled={!controls.navigate || !model.history?.back} onclick={() => act('back')}><span aria-hidden="true">←</span></button>
@@ -104,8 +104,9 @@
               {#if tabs.length}
                 <div class="tabs" role="group" aria-label={'Open tabs in ' + card.name}>
                   {#each tabs as item, slot (item.tab)}
-                    <div class="tab-row" style:--tab-color={slot ? tabColors[slot - 1] : undefined}>
-                      <button class="tab-title" type="button" title={item.title} dir="auto"
+                    {@const sign = agentSign(item.agents)}
+                    <div class="tab-row" class:agent={!!sign} style:--tab-color={slot ? tabColors[slot - 1] : undefined}>
+                      <button class="tab-title" type="button" title={sign ? item.title + '\n' + sign.tooltip : item.title} dir="auto"
                         aria-current={own && item.tab === model.selected ? 'page' : undefined}
                         aria-disabled={own && !controls.available ? 'true' : undefined}
                         onclick={() => {
@@ -128,6 +129,9 @@
       <div class="tab-state">
         <div class="facts" role="status" aria-live="polite">
           {#if controls.empty}<strong>{controls.empty}</strong>{/if}
+          {#if controls.sign}
+            <strong class="sign" title={controls.sign.tooltip}><span class="agent-name" dir="auto">{controls.sign.name}</span> {controls.sign.words}</strong>
+          {/if}
           {#if controls.tab}<span class:warning={controls.warning}>{controls.availability}</span><span>{controls.input}</span>{/if}
           {#if controls.status}<span>{controls.status}</span>{/if}
         </div>
@@ -175,6 +179,9 @@
     background: var(--panel);
     border-bottom: 1px solid var(--border);
   }
+  /* An agent is at work in the selected tab: a line along the toolbar's lower edge, inside its height. Nothing is drawn over the page. */
+  .toolbar.agent { position: relative; }
+  .toolbar.agent::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--accent); animation: agent-at-work 2.4s ease-in-out infinite; }
   .window-controls { display: flex; gap: 7px; width: 58px; flex: none; }
   .window-controls i { width: 12px; height: 12px; border-radius: 50%; background: var(--negative, #ff5f57); }
   .window-controls i:nth-child(2) { background: var(--warning, #febc2e); }
@@ -226,12 +233,23 @@
   .tab-title::before { content: ''; width: 4px; height: 12px; flex: none; border-radius: 2px; background: var(--tab-color, var(--profile-color)); }
   .tab-title[aria-current='page'] { box-shadow: inset 2px 0 var(--profile-color); }
   .tab-row:nth-child(even) .tab-title { background: color-mix(in srgb, var(--profile-color) 10%, var(--panel)); }
+  /* An agent is at work in the tab: a dot in place of the colour bar and a tint behind the row. The dot is as wide as the bar where the title begins. */
+  .tab-row.agent { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
+  .tab-row.agent:has([aria-current='page']) { background: color-mix(in srgb, var(--accent) 18%, var(--inset)); }
+  .tab-row.agent .tab-title { background: transparent; }
+  .tab-row.agent .tab-title::before { width: 8px; height: 8px; margin-inline: -2px; border-radius: 50%; background: var(--accent); animation: agent-at-work 2.4s ease-in-out infinite; }
+  @keyframes agent-at-work { 50% { opacity: .5; } }
+  @media (prefers-reduced-motion: reduce) {
+    .toolbar.agent::after, .tab-row.agent .tab-title::before { animation: none; }
+  }
   .status { margin: 6px 4px; color: var(--muted); overflow-wrap: anywhere; }
   /* The state of the selected tab stays in view at the foot of the sidebar while the cards scroll. */
   .tab-state { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; flex: none; max-height: 60%; padding: 8px; overflow-y: auto; border-top: 1px solid var(--border); }
   .facts { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0 4px; color: var(--muted); overflow-wrap: anywhere; }
   .facts strong { flex-basis: 100%; min-width: 0; color: var(--text); font-weight: 600; }
   .facts .warning { color: var(--warning); }
+  /* An agent's name stays on one line and ends in an ellipsis. The words after it wrap and are never cut. */
+  .agent-name { display: inline-block; max-width: 100%; overflow: hidden; vertical-align: bottom; white-space: nowrap; text-overflow: ellipsis; }
   /* Messages stand below the selected tab's state. */
   .message { margin: 0 4px; color: var(--muted); overflow-wrap: anywhere; }
   .problem { margin: 0 4px; color: var(--failure); overflow-wrap: anywhere; }

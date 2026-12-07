@@ -3,13 +3,21 @@ export interface BrowserTab {
   tab: string;
   inputReady: boolean;
   pageAvailability: 'ready' | 'unresponsive' | 'crashed' | 'unavailable';
+  /** The names of the agents at work in the tab, the one that began first in front. Without a name no agent is at work. */
+  agents?: string[];
 }
-/** One card of the profile sidebar. `tabs` holds the titles of a profile that is not selected. */
+/** A tab in the card of a profile that is not selected: its title and the agents at work in it. */
+export interface BrowserCardTab {
+  tab: string;
+  title: string;
+  agents?: string[];
+}
+/** One card of the profile sidebar. `tabs` holds the tabs of a profile that is not selected. */
 export interface BrowserProfileCard {
   id: string;
   name: string;
   unavailable?: boolean;
-  tabs: { tab: string; title: string }[];
+  tabs: BrowserCardTab[];
 }
 export interface BrowserControlState {
   /** The tabs of the selected profile. */
@@ -39,6 +47,22 @@ export interface BrowserControlAction {
   params: { tab?: string; url?: string; profile?: string };
 }
 export const browserTabLimit = 7;
+/** The sign that an agent is at work in a tab, in words. Nothing while no agent is at work. */
+export function agentSign(agents: string[] = []) {
+  if (!agents.length) return undefined;
+  const words = agents.length === 1 ? 'is working in this tab' : `and ${agents.length - 1} more are working in this tab`;
+  const text = `${agents[0]} ${words}`;
+  return {
+    /** The first agent's name. It is shown on one line and cut with an ellipsis when it does not fit. */
+    name: agents[0],
+    /** The words after the name. They are never cut. */
+    words,
+    /** The whole sentence. */
+    text,
+    /** The sentence and, below it, every name when several agents are at work. */
+    tooltip: agents.length === 1 ? text : [text, ...agents].join('\n'),
+  };
+}
 const availability = { ready: 'Page ready', unresponsive: 'Page unresponsive', crashed: 'Page crashed', unavailable: 'Page unavailable' } as const;
 /** Presentation only. Whether a page is ready and what a request does belong to the host. */
 export function browserControls(state: BrowserControlState) {
@@ -47,6 +71,8 @@ export function browserControls(state: BrowserControlState) {
   const available = connected && !state.pending && !state.selecting;
   const failed = !!tab && tab.pageAvailability !== 'ready';
   return { tab, connected, available,
+    /** The sign's words for the selected tab, the first line of its state. */
+    sign: agentSign(tab?.agents),
     /** Back, Forward, Reload and the Address field work for every selected tab. */
     navigate: available && !!tab,
     newTab: available && state.tabs.length < browserTabLimit,

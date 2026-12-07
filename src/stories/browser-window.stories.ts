@@ -11,13 +11,22 @@ const describe = (story: string) => ({ docs: { description: { story } } });
 export const Ready: Story = { args: { variant: 'ready' } };
 export const Selecting: Story = { args: { variant: 'selecting' } };
 export const Unresponsive: Story = { args: { variant: 'unresponsive' } };
-export const Crashed: Story = { args: { variant: 'crashed' } };
+export const Crashed: Story = { args: { variant: 'crashed' }, parameters: describe(
+  'An agent is at work in a tab whose page has crashed. The foot of the sidebar shows the sign’s words and the crash, each on its own.') };
 export const Unavailable: Story = { args: { variant: 'unavailable' } };
 export const RequestRefused: Story = { args: { variant: 'error' } };
 export const Loading: Story = { args: { variant: 'loading' } };
 export const Empty: Story = { args: { variant: 'empty' } };
 export const BrowserPage: Story = { args: { variant: 'ready' }, parameters: describe(
   'Copy and Cut are unavailable throughout the preview. Cut leaves the selected note text in place. Paste and ordinary editing remain available.') };
+
+// The sign that an agent is at work in a tab.
+export const AgentAtWork: Story = { args: { variant: 'agent' }, parameters: describe(
+  'An agent is at work in the tab in front. Its row has the dot and the tint, the line runs under the toolbar, and the foot of the sidebar names the agent.') };
+export const AgentAtWorkElsewhere: Story = { args: { variant: 'elsewhere' }, parameters: describe(
+  'An agent is at work in a tab behind the one in front and in a tab of another profile. Both rows are marked. The toolbar has no line and the foot names no agent.') };
+export const LongAgentName: Story = { args: { variant: 'long-name' }, parameters: describe(
+  'A name that does not fit ends in an ellipsis on one line, and the words after it stand whole. With a second agent at work, the tooltip lists every name.') };
 
 // Profiles, the tab limit, long text and a short window.
 export const OpeningProfile: Story = { args: { variant: 'opening-profile' }, parameters: describe(
