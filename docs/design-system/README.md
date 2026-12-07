@@ -22,7 +22,7 @@ This chapter documents **design**, not a requirement to retain Arbol's runtime a
 | [Willo Station](06-willo.md) | Human/agent stations, compact modes, attention, messaging surfaces and run history |
 | [Oaken](07-oaken.md) | Timeline geometry, lane operations, task lists, details and review |
 | [Native and auxiliary surfaces](08-native-and-auxiliary.md) | Native menus, search/link panels, notifications, permissions, artifact windows and scope boundaries |
-| [Arbol Browser](browser-control.md) | The signed Browser's window in the sidebar-cards layout: regions, toolbar, profile cards, tab state, control actions, wording, tokens and examples |
+| [Arbol Browser](browser-control.md) | The signed Browser's window in the sidebar-cards layout: regions, toolbar, profile cards, the sign that an agent is at work, the hint before an agent closes a tab, tab state, actions, wording, tokens and examples |
 | [Audit and decisions](09-audit-and-decisions.md) | Verified inconsistencies, proposed corrections, consolidation map and priorities |
 | [Reconstruction and acceptance](10-reconstruction.md) | Build order, screen/state acceptance matrix, preservation instructions and open questions |
 | [Visual reference](reference.html) | Offline interactive specimen: twelve historical themes, collection presentations, shared add/edit dialog and four workspace sketches |
