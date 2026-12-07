@@ -2,9 +2,9 @@
   {
     "id": "browser-control",
     "workspace": "Browser",
-    "title": "Control",
+    "title": "Window",
     "recipe": "browser-control",
-    "description": "Trusted tab ownership, private sharing, handoff and availability in a fictional local preview.",
+    "description": "The signed Browser window with its toolbar, its profile cards and the state of the selected tab, in a fictional local preview.",
     "entity": "",
     "items": [],
     "fields": [],
