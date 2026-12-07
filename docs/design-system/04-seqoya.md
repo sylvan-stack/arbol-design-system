@@ -40,7 +40,7 @@ Order the cards by driver and vendor family as Claude Code, Codex, Pi/ChatGPT, M
 
 DeepSeek and MiniMax API cards show used and available output-token estimates and a single progress bar since the latest successful balance top-up. The model rate and starting-balance assumptions are available on the estimate. Show the available-token estimate when payment history is missing. These cards have no timed allowance sections. For timed plans, calculate the token figures from the current share and applicable calibration or published credit conversion. Mark a figure unavailable when the necessary reading is missing.
 
-The **Pages / Seqoya / Subscriptions** stories show current and next allowances, reset inventories, loading, empty, partial, unavailable, stale and disconnected states, and the pending and completed Browser handoff.
+The **Pages / Seqoya / Subscriptions** stories show current and next allowances, reset inventories, loading, empty, partial, unavailable, stale and disconnected states, and the pending and completed Browser handoff. The **Sections / Seqoya / Subscription Card** stories show one card at a time: timed windows with calibrated totals, CLI Proxy readings, next allowances, a terminal monthly membership, credit-based capacity, API balances, a saved estimate, uncalibrated and unread accounts, and the stale and unverified states, with rename, user score and Open in provider.
 
 ## Vigor
 
