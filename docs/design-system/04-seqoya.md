@@ -28,7 +28,7 @@ Intelligence Providers is the native page. Its tabs are Subscriptions, Vigor and
 
 ## Subscriptions
 
-CLI Proxy supplies the timed quotas for Claude Code, Codex and Kimi Code, without a live Driver usage read. A verified credential match updates the Driver account’s card. An unmatched credential has a separate read-only CLI Proxy card: no rename, user score, reset inventory or Browser action is borrowed from a Driver account. A separate ChatGPT card does not inherit quota from Codex. API balances still require balance and top-up evidence.
+The configured Subscriptions page has exactly seven cards, in this order: **Codex, Claude Code, Old Codex, Codex API Credits, Kimi Code, Minimax, DeepSeek**. Driver and CLI Proxy catalogues supply evidence, not additional cards. A missing reading leaves its card in place. A verified proxy match supplies the account’s quota; a proxy-only reading never inherits another account’s score, reset grants or Browser profile. Codex API Credits are a separate monthly grant on the main subscription: never derive its balance or expiry from an ordinary Codex allowance or reset grant.
 
 The Subscriptions tab loads the accounts reported by the selected Root. Each card has one subscription heading without a provider subtitle, then one row per current or next allowance window in end order. Detailed statistics (prices, token costs, performance and token estimates) live in the CLI Proxy, not on the card. Below the rows come the user score, a positive **Available limit resets** count with the known unexpired grants and their expiry times, and the Open in provider button.
 
@@ -38,7 +38,7 @@ The Subscriptions page has one Refresh action. It rereads stored accounts and re
 
 An explicit subscription open brings the existing Browser window forward. If the Browser is closed, the App gives its profile controls native focus while Chromium starts. Account verification continues while the window is available. Once the dashboard is ready, the Browser selects its profile and tab in the same window. Reopening the same dashboard reuses its ready tab. An empty subscription profile opens its saved dashboard as its first tab. Returning to a profile with live tabs resumes its selected tab.
 
-Order the cards by driver and vendor family as Claude Code, Codex, Pi/ChatGPT, MiniMax, Kimi Code, DeepSeek and z.ai. Other accounts keep their alphabetical fallback. Editing a display name does not change its provider position.
+The configured roster uses fixed display names and preserves its order across refreshes. The reusable list falls back to provider ordering only when no explicit roster is supplied.
 
 DeepSeek and MiniMax API cards have no clock and no timed allowance rows: a single bar shows the balance used since the latest successful top-up, with its date. Without payment history the bar has no starting point and the card says the top-up history is unavailable.
 
