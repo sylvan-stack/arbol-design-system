@@ -10,7 +10,8 @@ const meta = {
   tags: ['autodocs'],
   args: { view: loaded, loaded },
   parameters: { docs: { description: { component:
-    'Each timed allowance shows its full estimated total in millions. The exhausted sample weekly allowance still shows 0.80M. API balances have no window total.',
+    'Each timed allowance is one row: a clock with the window length and the share of its time left, then the remaining-allowance bar with the time left and reset. '
+    + 'API cards show only their balance since the last top-up. Limit resets and Open in close each card; detailed statistics live in the CLI Proxy.',
   } } },
 } satisfies Meta<typeof SubscriptionListFrame>;
 export default meta;
