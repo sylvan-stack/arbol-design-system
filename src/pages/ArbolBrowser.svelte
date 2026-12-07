@@ -4,26 +4,29 @@
   import Button from '../components/Button.svelte';
   import { browserTabLimit, type BrowserControlState, type BrowserControlAction, type BrowserProfileCard, type BrowserTab } from '../sections/browser-control';
   type Variant = 'ready' | 'selecting' | 'unresponsive' | 'crashed' | 'unavailable' | 'error' | 'loading' | 'empty'
-    | 'agent' | 'elsewhere' | 'long-name' | 'opening-profile' | 'profile-failed' | 'seven-tabs' | 'long-title' | 'host-lost' | 'many-profiles';
+    | 'agent' | 'elsewhere' | 'long-name' | 'closing' | 'opening-profile' | 'profile-failed' | 'seven-tabs' | 'long-title' | 'host-lost' | 'many-profiles';
   let { variant = 'ready' }: { variant?: Variant } = $props();
   const pageTitles = ['Workspace', 'Support center', 'Library', 'Subscription usage', 'Release notes', 'Team calendar', 'Reading list'];
   const agent = 'Example agent';
   const longName = 'Example agent with a long nonsecret display label for a narrow window';
-  const fresh = (tab: string, agents: string[] = []): BrowserTab => ({ tab, inputReady: true, pageAvailability: 'ready', agents });
+  const fresh = (tab: string, agents: string[] = [], closing?: string): BrowserTab => ({ tab, inputReady: true, pageAvailability: 'ready', agents, closing });
   function example(): BrowserControlState {
     const tab = fresh('example-tab-1');
     if (['unresponsive', 'crashed', 'unavailable'].includes(variant)) { tab.pageAvailability = variant as BrowserTab['pageAvailability']; tab.inputReady = false; }
     const tabs = ['empty', 'loading'].includes(variant) ? [] : [tab];
     const titles: Record<string, string> = { 'example-tab-1': pageTitles[0], 'example-tab-2': pageTitles[1] };
-    if (['agent', 'crashed'].includes(variant)) tab.agents = [agent];
+    if (['agent', 'crashed', 'closing'].includes(variant)) tab.agents = [agent];
     if (variant === 'long-name') tab.agents = [longName, 'Example observer'];
-    if (['selecting', 'agent', 'long-name'].includes(variant)) tabs.push(fresh('example-tab-2'));
+    if (variant === 'many-profiles') tab.agents = [longName];
+    if (['closing', 'many-profiles'].includes(variant)) tab.closing = tab.agents?.[0];
+    if (['selecting', 'agent', 'long-name', 'closing'].includes(variant)) tabs.push(fresh('example-tab-2'));
     if (variant === 'elsewhere') tabs.push(fresh('example-tab-2', [agent]));
     if (variant === 'seven-tabs') for (let i = 2; i <= browserTabLimit; i++) { tabs.push(fresh(`example-tab-${i}`)); titles[`example-tab-${i}`] = pageTitles[i - 1]; }
     if (variant === 'long-title') titles['example-tab-1'] = 'Quarterly planning notes for the studio workspace and its shared calendars';
     const profiles: BrowserProfileCard[] = [
       { id: 'studio', name: 'Studio account', tabs: [] },
-      { id: 'personal', name: 'Personal account', tabs: [{ tab: 'personal-tab-1', agents: variant === 'elsewhere' ? [agent] : [],
+      { id: 'personal', name: 'Personal account', tabs: [{ tab: 'personal-tab-1',
+        agents: ['elsewhere', 'closing'].includes(variant) ? [agent] : [], closing: variant === 'closing' ? agent : undefined,
         title: variant === 'long-title' ? 'A separate personal draft with a title too long for its card' : 'Workspace' }] },
       { id: 'usage', name: 'Usage plan', tabs: [] },
       { id: 'archive', name: 'Archive', unavailable: true, tabs: [] },
@@ -46,14 +49,28 @@
   const parked: Record<string, Pick<BrowserControlState, 'tabs' | 'selected' | 'titles'>> = {};
   let openTimer: ReturnType<typeof setTimeout> | undefined;
   const current = $derived(model.tabs.find(tab => tab.tab === model.selected));
+  /** Every tab that the window knows, in the selected profile and in the cards of the others. */
+  const everyTab = () => [...model.tabs, ...(model.profiles ?? []).filter(card => card.id !== model.profile).flatMap(card => card.tabs)];
+  const hinted = $derived(everyTab().some(tab => tab.closing));
+  /** The local stand-in for the host's 10 seconds: every tab that an agent is about to close closes. */
+  function passLocalHint() {
+    model.tabs = model.tabs.filter(tab => !tab.closing);
+    if (!model.tabs.some(tab => tab.tab === model.selected)) model.selected = model.tabs[0]?.tab ?? '';
+    for (const card of model.profiles ?? []) card.tabs = card.tabs.filter(tab => !tab.closing);
+    feedback = 'Local preview: no one pressed Leave tab open, and the tabs closed.';
+  }
+  function reset() {
+    for (const id in parked) delete parked[id];
+    model = example(); model.connection = 'ready'; model.problem = '';
+  }
   function showProfile(id: string, tab?: string) {
     const cards = model.profiles ?? [];
     const from = cards.find(card => card.id === model.profile), target = cards.find(card => card.id === id);
     model.opening = undefined;
     if (!from || !target || from === target) return;
     parked[from.id] = { tabs: model.tabs, selected: model.selected, titles: model.titles };
-    from.tabs = model.tabs.map(entry => ({ tab: entry.tab, title: model.titles?.[entry.tab] || 'New tab', agents: entry.agents }));
-    const shown = parked[id] ?? { tabs: target.tabs.map(entry => fresh(entry.tab, entry.agents)), selected: target.tabs[0]?.tab ?? '',
+    from.tabs = model.tabs.map(entry => ({ tab: entry.tab, title: model.titles?.[entry.tab] || 'New tab', agents: entry.agents, closing: entry.closing }));
+    const shown = parked[id] ?? { tabs: target.tabs.map(entry => fresh(entry.tab, entry.agents, entry.closing)), selected: target.tabs[0]?.tab ?? '',
       titles: Object.fromEntries(target.tabs.map(entry => [entry.tab, entry.title])) };
     model.tabs = shown.tabs; model.titles = shown.titles;
     model.selected = tab && shown.tabs.some(entry => entry.tab === tab) ? tab : shown.selected;
@@ -67,6 +84,12 @@
       if (parked[id]) { showProfile(id, params.tab); return; }
       model.opening = id; model.profileMessage = '';
       openTimer = setTimeout(() => showProfile(id, params.tab), 450);
+      return;
+    }
+    if (method === 'keep_tab') {
+      const kept = everyTab().find(tab => tab.tab === params.tab);
+      if (kept) kept.closing = undefined;
+      feedback = 'Local preview: the tab stays open. In the production window no agent can close it afterwards.';
       return;
     }
     const target = model.tabs.find(tab => tab.tab === params.tab);
@@ -100,7 +123,7 @@
 <section class="browser-preview" aria-label="Arbol Browser local design preview"
   oncopycapture={(event) => event.preventDefault()} oncutcapture={(event) => event.preventDefault()}>
   <p class="boundary">Local design preview · Fictional data. The input block of a page that is not ready, IPC authentication, page health and profile storage are supplied by the production host.</p>
-  <BrowserWindow state={model} onaction={action} height={variant === 'many-profiles' ? 320 : 468}>
+  <BrowserWindow state={model} onaction={action} height={variant === 'many-profiles' ? 320 : variant === 'closing' ? 620 : 468}>
     <div class="page">
       {#if current}<h2>Fictional document</h2><p>The production page stays live in its own native view. This preview provides no native input gate.</p>
         <label>Example note <input bind:value={note} disabled={!current.inputReady} /></label>
@@ -119,7 +142,8 @@
     {/if}
     {#if model.pending}<Button label="Complete local request" onclick={completeLocalRequest} />{/if}
     {#if model.opening && variant === 'opening-profile'}<Button label="Complete local profile opening" onclick={() => showProfile(model.opening!)} />{/if}
-    {#if model.connection !== 'ready'}<Button label="Reset local preview" onclick={() => { model = example(); model.connection = 'ready'; model.problem = ''; }} />{/if}
+    {#if variant === 'closing' && hinted}<Button label="Let the local 10 seconds pass" onclick={passLocalHint} />{/if}
+    {#if model.connection !== 'ready' || (variant === 'closing' && !hinted)}<Button label="Reset local preview" onclick={reset} />{/if}
     {#if feedback}<p role="status">{feedback}</p>{/if}
   </div>
 </section>

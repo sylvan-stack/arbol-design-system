@@ -1,16 +1,19 @@
-export type BrowserMethod = 'new_tab' | 'select' | 'recover' | 'close_tab' | 'user_navigate' | 'back' | 'forward' | 'reload' | 'close_window' | 'open_profile';
+export type BrowserMethod = 'new_tab' | 'select' | 'recover' | 'close_tab' | 'keep_tab' | 'user_navigate' | 'back' | 'forward' | 'reload' | 'close_window' | 'open_profile';
 export interface BrowserTab {
   tab: string;
   inputReady: boolean;
   pageAvailability: 'ready' | 'unresponsive' | 'crashed' | 'unavailable';
   /** The names of the agents at work in the tab, the one that began first in front. Without a name no agent is at work. */
   agents?: string[];
+  /** The agent that asked first to close the tab. While it is named, the window shows the hint with Leave tab open. */
+  closing?: string;
 }
-/** A tab in the card of a profile that is not selected: its title and the agents at work in it. */
+/** A tab in the card of a profile that is not selected: its title, the agents at work in it and the agent about to close it. */
 export interface BrowserCardTab {
   tab: string;
   title: string;
   agents?: string[];
+  closing?: string;
 }
 /** One card of the profile sidebar. `tabs` holds the tabs of a profile that is not selected. */
 export interface BrowserProfileCard {
@@ -64,6 +67,12 @@ export function agentSign(agents: string[] = []) {
   };
 }
 const availability = { ready: 'Page ready', unresponsive: 'Page unresponsive', crashed: 'Page crashed', unavailable: 'Page unavailable' } as const;
+/** The hint before an agent closes a tab, in words. Nothing while no agent is about to close it. */
+export function closingHint(agent?: string) {
+  if (!agent) return undefined;
+  const words = 'is about to close this tab', text = `${agent} ${words}`;
+  return { name: agent, words, text, tooltip: text };
+}
 /** Presentation only. Whether a page is ready and what a request does belong to the host. */
 export function browserControls(state: BrowserControlState) {
   const tab = state.tabs.find(entry => entry.tab === state.selected);
@@ -73,6 +82,10 @@ export function browserControls(state: BrowserControlState) {
   return { tab, connected, available,
     /** The sign's words for the selected tab, the first line of its state. */
     sign: agentSign(tab?.agents),
+    /** The hint's words for the selected tab. They stand in place of the sign's words. */
+    closing: closingHint(tab?.closing),
+    /** Leave tab open does not wait for another request of the window. */
+    keepTab: connected,
     /** Back, Forward, Reload and the Address field work for every selected tab. */
     navigate: available && !!tab,
     newTab: available && state.tabs.length < browserTabLimit,

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick, type Snippet } from 'svelte';
-  import { agentSign, browserControls, browserTabLimit, type BrowserCardTab, type BrowserControlState, type BrowserControlAction, type BrowserMethod, type BrowserProfileCard } from '../sections/browser-control';
+  import { agentSign, closingHint, browserControls, browserTabLimit, type BrowserCardTab, type BrowserControlState, type BrowserControlAction, type BrowserMethod, type BrowserProfileCard } from '../sections/browser-control';
   /** The signed Browser's window in the sidebar-cards layout. Controlled: it draws `state` and reports what the person asks for. */
   let { state: model, onaction, foreground = false, height = 468, children }: {
     state: BrowserControlState; onaction: (action: BrowserControlAction) => void;
@@ -20,8 +20,13 @@
   const confirming = $derived(controls.offersRecovery && confirmation === controls.tab?.tab);
   const cards = $derived<BrowserProfileCard[]>(model.profiles?.length ? model.profiles : [{ id: 'default', name: 'Default', tabs: [] }]);
   const current = $derived(model.profile ?? cards[0].id);
-  const ownTabs = $derived<BrowserCardTab[]>(model.tabs.map(tab => ({ tab: tab.tab, title: model.titles?.[tab.tab] || 'New tab', agents: tab.agents })));
+  const ownTabs = $derived<BrowserCardTab[]>(model.tabs.map(tab => ({ tab: tab.tab, title: model.titles?.[tab.tab] || 'New tab', agents: tab.agents, closing: tab.closing })));
   const full = $derived(model.tabs.length >= browserTabLimit);
+  /** What the foot says about agents in the selected tab: the hint's words while an agent is about to close it, else the sign's. */
+  const said = $derived(controls.closing ?? controls.sign);
+  /** The hints on tabs that are not selected, for assistive technology. The foot announces the selected tab's. */
+  const announced = $derived(cards.flatMap(card => (card.id === current ? ownTabs : card.tabs)
+    .filter(item => item.closing && !(card.id === current && item.tab === model.selected)).map(item => 'About to close: ' + item.title)));
   /** The control that has keyboard focus, so that the window can tell when it leaves. */
   let held: EventTarget | null = null;
   /** The selected tab's title takes focus when the control that had it leaves the window, or New tab without a tab. */
@@ -47,6 +52,10 @@
   function act(method: BrowserMethod, extra: BrowserControlAction['params'] = {}) {
     if (model.selecting) return;
     onaction({ method, params: ['new_tab', 'select'].includes(method) ? extra : { tab: controls.tab?.tab, ...extra } });
+  }
+  /** Leave tab open does not wait for the person's own tab selection or for another request. */
+  function keep(profile: string, tab: string) {
+    if (controls.keepTab) onaction({ method: 'keep_tab', params: { profile, tab } });
   }
   function openProfile(card: BrowserProfileCard, tab?: string) {
     if (card.unavailable || model.opening) return;
@@ -104,7 +113,7 @@
               {#if tabs.length}
                 <div class="tabs" role="group" aria-label={'Open tabs in ' + card.name}>
                   {#each tabs as item, slot (item.tab)}
-                    {@const sign = agentSign(item.agents)}
+                    {@const sign = closingHint(item.closing) ?? agentSign(item.agents)}
                     <div class="tab-row" class:agent={!!sign} style:--tab-color={slot ? tabColors[slot - 1] : undefined}>
                       <button class="tab-title" type="button" title={sign ? item.title + '\n' + sign.tooltip : item.title} dir="auto"
                         aria-current={own && item.tab === model.selected ? 'page' : undefined}
@@ -118,6 +127,13 @@
                           aria-disabled={controls.closeTab ? undefined : 'true'}
                           onclick={() => { if (controls.closeTab) act('close_tab', { tab: item.tab }); }}>×</button>
                       {/if}
+                      {#if item.closing}
+                        <div class="closing">
+                          <span>About to close</span>
+                          <button class="keep" type="button" aria-label={'Leave tab open: ' + item.title} disabled={!controls.keepTab}
+                            onclick={() => keep(card.id, item.tab)}>Leave tab open</button>
+                        </div>
+                      {/if}
                     </div>
                   {/each}
                 </div>
@@ -126,15 +142,19 @@
           {/each}
         </nav>
       </div>
+      <p class="announced" role="status">{announced.join('. ')}</p>
       <div class="tab-state">
         <div class="facts" role="status" aria-live="polite">
           {#if controls.empty}<strong>{controls.empty}</strong>{/if}
-          {#if controls.sign}
-            <strong class="sign" title={controls.sign.tooltip}><span class="agent-name" dir="auto">{controls.sign.name}</span> {controls.sign.words}</strong>
+          {#if said}
+            <strong title={said.tooltip}><span class="agent-name" dir="auto">{said.name}</span> {said.words}</strong>
           {/if}
           {#if controls.tab}<span class:warning={controls.warning}>{controls.availability}</span><span>{controls.input}</span>{/if}
           {#if controls.status}<span>{controls.status}</span>{/if}
         </div>
+        {#if controls.closing && controls.tab}
+          <button class="keep" type="button" disabled={!controls.keepTab} onclick={() => keep(current, controls.tab!.tab)}>Leave tab open</button>
+        {/if}
         {#if model.profileMessage}<p class="message" role="status">{model.profileMessage}</p>{/if}
         {#if model.problem}<p class="problem" role="alert">{model.problem}</p>{/if}
         {#if controls.offersRecovery}
@@ -227,7 +247,7 @@
   .card-name.opening { background: var(--inset); opacity: 1; }
   .card-name span, .tab-title span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .tabs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 2px 0 3px 7px; padding-inline-start: 3px; }
-  .tab-row { min-height: 28px; gap: 2px; border-radius: 6px; }
+  .tab-row { flex-wrap: wrap; min-height: 28px; gap: 2px; border-radius: 6px; }
   .tab-row:has([aria-current='page']) { background: var(--inset); }
   .tab-title { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; min-height: 28px; text-align: left; }
   .tab-title::before { content: ''; width: 4px; height: 12px; flex: none; border-radius: 2px; background: var(--tab-color, var(--profile-color)); }
@@ -238,6 +258,15 @@
   .tab-row.agent:has([aria-current='page']) { background: color-mix(in srgb, var(--accent) 18%, var(--inset)); }
   .tab-row.agent .tab-title { background: transparent; }
   .tab-row.agent .tab-title::before { width: 8px; height: 8px; margin-inline: -2px; border-radius: 50%; background: var(--accent); animation: agent-at-work 2.4s ease-in-out infinite; }
+  /* An agent is about to close the tab: the words under the title, in line with it, and the button below them at the row's width. */
+  .closing { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; flex-basis: 100%; padding: 0 4px 4px; }
+  .closing span { padding-inline-start: 13px; font-weight: 600; }
+  .keep { min-height: 30px; background: var(--accent); color: var(--action-ink); font-weight: 600; text-align: center; }
+  button.keep:hover:enabled { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+  .keep:focus-visible { outline-offset: 1px; }
+  .closing .keep { min-height: 26px; padding-block: 2px; }
+  /* Said to assistive technology only. */
+  .announced { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   @keyframes agent-at-work { 50% { opacity: .5; } }
   @media (prefers-reduced-motion: reduce) {
     .toolbar.agent::after, .tab-row.agent .tab-title::before { animation: none; }
@@ -250,7 +279,7 @@
   .facts .warning { color: var(--warning); }
   /* An agent's name stays on one line and ends in an ellipsis. The words after it wrap and are never cut. */
   .agent-name { display: inline-block; max-width: 100%; overflow: hidden; vertical-align: bottom; white-space: nowrap; text-overflow: ellipsis; }
-  /* Messages stand below the selected tab's state. */
+  /* Leave tab open follows the selected tab's state directly. Messages stand below it. */
   .message { margin: 0 4px; color: var(--muted); overflow-wrap: anywhere; }
   .problem { margin: 0 4px; color: var(--failure); overflow-wrap: anywhere; }
   .actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }

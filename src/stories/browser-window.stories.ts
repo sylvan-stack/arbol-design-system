@@ -28,6 +28,10 @@ export const AgentAtWorkElsewhere: Story = { args: { variant: 'elsewhere' }, par
 export const LongAgentName: Story = { args: { variant: 'long-name' }, parameters: describe(
   'A name that does not fit ends in an ellipsis on one line, and the words after it stand whole. With a second agent at work, the tooltip lists every name.') };
 
+// The hint before an agent closes a tab.
+export const AgentAboutToCloseTab: Story = { args: { variant: 'closing' }, parameters: describe(
+  'An agent is about to close the tab in front and a tab of another profile. Each row reads About to close with Leave tab open below it. For the tab in front the foot of the sidebar names the agent and holds the same button at full width. The hint takes no focus and shows no countdown.') };
+
 // Profiles, the tab limit, long text and a short window.
 export const OpeningProfile: Story = { args: { variant: 'opening-profile' }, parameters: describe(
   'The target card is highlighted at once and reads Opening profile… while its session starts. The current page stays.') };
@@ -40,4 +44,4 @@ export const LongTabTitle: Story = { args: { variant: 'long-title' }, parameters
 export const HostConnectionLost: Story = { args: { variant: 'host-lost' }, parameters: describe(
   'A lost connection to the Browser host is an alert, and every request is unavailable.') };
 export const ManyProfilesShortWindow: Story = { args: { variant: 'many-profiles' }, parameters: describe(
-  'With twelve profiles in a short window the cards scroll, and the state of the selected tab stays in view.') };
+  'With twelve profiles in a short window the cards scroll. An agent with a long name is about to close the tab in front, and Leave tab open stays in view below the tab’s state.') };
