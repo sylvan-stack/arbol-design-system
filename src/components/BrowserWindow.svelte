@@ -260,7 +260,7 @@
   .tab-row.agent .tab-title::before { width: 8px; height: 8px; margin-inline: -2px; border-radius: 50%; background: var(--accent); animation: agent-at-work 2.4s ease-in-out infinite; }
   /* An agent is about to close the tab: the words under the title, in line with it, and the button below them at the row's width. */
   .closing { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; flex-basis: 100%; padding: 0 4px 4px; }
-  .closing span { padding-inline-start: 13px; font-weight: 600; }
+  .closing span { padding-inline-start: 14px; font-weight: 600; }
   .keep { min-height: 30px; background: var(--accent); color: var(--action-ink); font-weight: 600; text-align: center; }
   button.keep:hover:enabled { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
   .keep:focus-visible { outline-offset: 1px; }
