@@ -5,7 +5,7 @@ role: authored
 
 The design of the signed Arbol Browser's window. The window has a toolbar, a sidebar with one card per profile, and the live website. The owner chose this sidebar-cards layout as the Browser's design on 5 December 2026 (BRW-D50). The Browser specification [BRW-6](/Users/msix/Artifacts/arbol-browser/specs/06-the-browser-window.md) states what the window must do. This chapter states how it looks and which examples show it.
 
-Two words mark the standing of a statement where it matters. **Decided** is the owner's decision. **Shipped** is what installed Build `5e` draws. The owner decided BRW-D50 to BRW-D55 on 5 December 2026.
+Two words mark the standing of a statement where it matters. **Decided** is the owner's decision. **Shipped** is what installed Build `5e` draws. The owner decided BRW-D50 to BRW-D55 on 5 December 2026 and BRW-D56 to BRW-D59 on 7 December 2026.
 
 ## Status of this design
 
@@ -14,7 +14,9 @@ Two words mark the standing of a statement where it matters. **Decided** is the 
 | Sidebar-cards layout, toolbar and profile cards | Decided (BRW-D50). Shipped. |
 | **Private** label, separate page availability and input readiness | Required by BRW-2.4 and BRW-2.17. Shown in the examples. Shipped. |
 | Take control as a visible button | Decided (BRW-D52). Shown in the examples. Shipped. |
-| One wording for the shell and the examples | Decided (BRW-D53). The examples and the shell use it. The shell has two profile messages the list does not hold. |
+| An agent's label on one line, and every message below Take control | Decided (BRW-D58). Shown in the examples and drawn by the shell's source. Build `5e` does not draw it yet. |
+| Focus on the selected tab's title when a control leaves | Decided (BRW-D59). Shown in the examples and done by the shell's source. Build `5e` does not do it yet. |
+| One wording for the shell and the examples | Decided (BRW-D53). The examples and the shell use it. |
 | Values of the Redwood tokens | Decided (BRW-D54). The examples take them from the tokens, and the shell's one copy has the same values. |
 | Examples of every state in this layout | Decided (BRW-D55). Shown under **Components/Browser Window**. |
 
@@ -70,19 +72,22 @@ The window always shows three facts about the selected tab and keeps them apart.
 
 Taking control shows the person's private control at once, with **Taking control…** and unavailable input. An agent-controlled tab whose page has crashed shows both the agent's label and the crash.
 
+Decided (BRW-D58): an agent's label takes one line. The host turns each run of spaces and line separators in it into one space and keeps at most 80 characters, so a label can neither break its line nor read as another state. A label that does not fit ends in an ellipsis, with the full label in its tooltip. **controls this tab** is never cut. It stands beside the label, or on the line below it when the two do not fit one line.
+
 Decided (BRW-D52): the state and the Take control button form one block that stays in view while the profile cards scroll. The block is the foot of the sidebar, under a one-pixel line, and the cards scroll above it.
 
 | Part of the block | Design |
 |---|---|
 | Block | 8 pixels of padding and 6 pixels between its parts. It takes at most 60% of the sidebar's height and scrolls on its own beyond that. |
-| Facts | Who controls the tab on a line of its own, in semibold and the text colour. Page availability and input readiness follow on the next line, 10 pixels apart, in the muted colour. |
+| Facts | Who controls the tab, in semibold and the text colour: one line, or two when an agent's label and **controls this tab** do not fit one. Page availability and input readiness follow on the next line, 10 pixels apart, in the muted colour. Status text follows them. |
 | Take control | A button as wide as the block and 30 pixels high, in the accent colour with semibold text. It follows the facts directly. |
-| Alert | Below Take control, in the failure colour. |
+| Profile message | Below Take control, in the muted colour. |
+| Alert | Below the profile message, in the failure colour. |
 | Tab actions | A closed group at the end of the block, with one action per row. It is absent when no action applies. |
 
-Shipped, except that the shell puts the profile message between the facts and Take control.
+Build `5e` differs in two places. It lets an agent's label wrap over as many lines as it needs, and it puts the profile message between the facts and Take control. The shell's source draws the block as this table states.
 
-Messages use the same block. A refused request and a lost connection to the Browser host are alerts. **Connecting to browser…**, **Browser state unavailable** and **Selecting tab…** are status text in the muted colour after the facts, and so is the reason a profile could not be opened. **Opening profile…** is status text on the card of the profile that is starting.
+Messages use the same block. **Connecting to browser…**, **Browser state unavailable** and **Selecting tab…** are status text in the muted colour after the facts. Their wording is fixed and short. Every other message stands below Take control, where its length cannot move the button (BRW-D58). **Loading profiles…** and the reason a profile could not be loaded, opened or changed form the profile message. A refused request and a lost connection to the Browser host are alerts. **Opening profile…** is status text on the card of the profile that is starting.
 
 ## Control actions
 
@@ -92,7 +97,7 @@ The other actions form the **Tab actions** group and appear only when they apply
 
 | Action | Offered when |
 |---|---|
-| Agent chooser | The person controls the tab and one or more agents are connected. |
+| Agent chooser | The person controls the tab and one or more agents are connected. It names the agent that Share and Return control address, also when only one is connected (BRW-D57). |
 | **Share** | The person controls an idle tab and the chosen agent has no grant yet. Sharing adds a recipient and does not return control. |
 | **Return control** | The chosen agent has a grant, the page is ready and input is ready. The host also checks that no native interaction is under way. A refusal keeps the owner and the generation, and asks the person to finish or cancel the interaction. |
 | **Stop sharing with** and the agent's label | Once for each agent that holds a grant. |
@@ -100,9 +105,13 @@ The other actions form the **Tab actions** group and appear only when they apply
 
 Recovery asks first. Its confirmation reads **Recovery discards unsaved page state. Interrupted actions will not be replayed.** and offers **Keep page** and **Recover and discard page state**. Recovery keeps the person in control, makes old actions invalid and grants no lease.
 
-While a tab selection is under way, every action aimed at a tab is fenced, including an otherwise eligible Take control and Close tab. Closing the window stays independent. Return control, navigation and recovery stay disabled during a handoff. No timer, navigation, sign-in or successful action returns control on its own, and closing never gives another agent access.
+The one exception is the person's own tab selection. While a tab is being selected, opened or closed, every action aimed at a tab waits, an otherwise eligible Take control and Close tab included (BRW-D56). Closing the window does not wait. Return control, navigation and recovery stay disabled during a handoff. No timer, navigation, sign-in or successful action returns control on its own, and closing never gives another agent access.
 
-Every control is a named button or field with a visible focus ring, 2 pixels in the focus colour. A state refresh leaves focus on the control that had it. Tab buttons keep stable identities and mark the current selection.
+Every control is a named button or field with a visible focus ring, 2 pixels in the focus colour, drawn inside the control. Take control is the exception. On the accent the focus colour has a contrast of only 2.58:1, so its ring stands 2 pixels outside the button, on the panel, where the contrast is 11.73:1. Tab buttons keep stable identities and mark the current selection.
+
+A state refresh leaves focus on the control that had it. When that control leaves the window, focus moves to the selected tab's title in its card, or to New tab when no tab is open (BRW-D59). Take control leaves once the person has taken the tab, and the buttons of the recovery confirmation leave once a recovery is confirmed.
+
+Build `5e` draws the ring of Take control inside the button, and lets focus fall to the page when a control leaves. The shell's source does both as stated here.
 
 ## Wording
 
@@ -116,13 +125,15 @@ Every control is a named button or field with a visible focus ring, 2 pixels in 
 | Input | Input ready · Input unavailable |
 | Tab selection under way | Selecting tab… |
 | Profile starting | Opening profile… |
+| Profiles being read | Loading profiles… |
+| Profiles not loaded or changed | Could not load or change the Browser profiles. |
 | Host not yet connected | Connecting to browser… |
 | Host unreachable | Browser state unavailable |
 | Recovery confirmation | Recovery discards unsaved page state. Interrupted actions will not be replayed. |
 | Recovery buttons | Keep page · Recover and discard page state |
 | Seven tabs open | Close a tab before opening an eighth tab in this profile |
 
-Decided (BRW-D53): this list is the one wording for the shell and the examples, and the examples use it. Shipped. The shell also says **Loading profiles…** while it reads the profiles, and "Could not load or change the Browser profiles." when it cannot. This list does not hold them yet.
+Decided (BRW-D53): this list is the one wording for the shell and the examples, and the examples use it. Shipped. No example shows **Loading profiles…**, which the shell says while it reads the profiles.
 
 ## Colour, type and size
 
@@ -150,12 +161,12 @@ Decided (BRW-D54): the window has these values whatever theme the person chose i
 
 **Components/Browser Window** holds one example for every state of the window. All of them are drawn by the `BrowserWindow` component, which takes the window's state and reports the person's actions.
 
-Sixteen examples show control and recovery: Private, Selecting, SharedPrivate, AgentControl, TakingControl, Unresponsive, Crashed, Unavailable, NoAgents, BusyRefusal, RequestRefused, Loading, Empty, ConcurrentTabs, LongLabel and BrowserPage. Seven more show the rest of the window.
+Sixteen examples show control and recovery: Private, Selecting, SharedPrivate, AgentControl, TakingControl, Unresponsive, Crashed, Unavailable, NoAgents, BusyRefusal, RequestRefused, Loading, Empty, ConcurrentTabs, LongLabel and BrowserPage. LongLabel shows an agent's label that ends in an ellipsis, with **controls this tab** below it. Seven more show the rest of the window.
 
 | Example | Shows |
 |---|---|
 | OpeningProfile | The target card highlighted and reading **Opening profile…**, while the current page stays. |
-| ProfileCannotOpen | The current page kept, and the reason in the block at the foot of the sidebar. |
+| ProfileCannotOpen | The current page kept, and the reason as the profile message in the block at the foot of the sidebar. |
 | SevenTabs | New tab disabled at seven open tabs. |
 | LongTabTitle | A title that ends in an ellipsis, in the selected profile and in another one. |
 | AgentControlCrashed | The agent's label and the crash together. |
