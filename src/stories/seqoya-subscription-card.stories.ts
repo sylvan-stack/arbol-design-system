@@ -209,3 +209,22 @@ export const Unverified: Story = {
 export const Disconnected: Story = {
   args: { view: { connected: false } },
 };
+
+
+export const ProxyCredentialWithoutDriverAccount: Story = {
+  args: {
+    driver: 'proxy',
+    subscription: account({ id: 'example-proxy-credential', family: 'Kimi Code', label: 'Kimi Code · CLI Proxy',
+      auth: 'proxy', metrics: { windows: [used({ label: 'Monthly, Kimi Code', windowMinutes: 43_200,
+        remainingMinutes: 9_000, resetsAt: '2026-11-18T00:00:00Z', usedPercent: 34, source: 'Oh My CPA' })] } }),
+  },
+  parameters: { docs: { description: { story: 'An unmatched proxy credential has its own read-only quota card. '
+    + 'It never inherits another account’s Browser profile, reset inventory or user score.' } } },
+};
+
+export const ScopedProxyQuota: Story = {
+  args: {
+    subscription: { ...claude, metrics: { windows: [claudeWeekly, used({ ...claudeWeekly,
+      label: 'Seven days · Fable', usedPercent: 25 })] } },
+  },
+};
