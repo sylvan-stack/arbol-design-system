@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A Build that is not the installed stable one frames every window it shows in the temporary-Build colour and names the Build in the title. The stable Build draws nothing extra. Browser specification of a native frame; the platform window draws it.',
+          'A temporary Build keeps its title and uses a three-point orange outline when the outline flag is on. A stable Build draws no outline.',
       },
     },
   },
@@ -17,6 +17,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const TemporaryBuild: Story = { args: {} };
+export const OutlineOff: Story = { args: { showTemporaryOutline: false } };
 export const StableBuild: Story = { args: { temporaryBuild: '' } };
 export const TemporaryBuildOnLightTheme: Story = {
   args: {},

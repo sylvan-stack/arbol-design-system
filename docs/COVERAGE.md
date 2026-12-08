@@ -2,7 +2,7 @@
 
 This catalog implements the successor design contracts with reusable Svelte components and fictional interactive fixtures. The original visual evidence remains available for fidelity decisions. Components, patterns, sections and pages have separate Storybook entries rather than only an application-sized demo.
 
-The catalog has 410 stories and 47 workspace page entries, including seven Subscriptions stories, five Vigor stories, nineteen Browser window states/compositions and the Browser catalog route.
+The catalog has 415 stories and 47 workspace page entries, including seven Subscriptions stories, five Vigor stories, nineteen Browser window states/compositions and the Browser catalog route.
 
 ## Chapter map
 
