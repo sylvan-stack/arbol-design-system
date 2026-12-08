@@ -33,7 +33,7 @@ Build `5e` was made before the decisions of 7 December 2026. It has no sign and 
 | Sidebar | 216 pixels wide, on the left below the toolbar. 168 pixels in a window narrower than 720 pixels. |
 | Website | Everything else. The live page and its input block stay clear of the toolbar and the sidebar. |
 
-The ordinary title bar is hidden. Dragging the empty toolbar background moves the window. The sidebar's cards have 8 pixels of padding around them and scroll on their own, above the [state of the selected tab](#state-of-the-selected-tab). The toolbar and sidebar sit on the panel surface with a one-pixel border towards the website. A temporary Build frames the window as [Native and auxiliary surfaces](08-native-and-auxiliary.md) describes.
+The ordinary title bar is hidden. Dragging the empty toolbar background moves the window. The sidebar's cards have 8 pixels of padding around them and scroll on their own, above the [state of the selected tab](#state-of-the-selected-tab). The toolbar and sidebar sit on the panel surface with a one-pixel border towards the website. When **Show temporary Build outline** is on, a temporary Build frames the window as [Native and auxiliary surfaces](08-native-and-auxiliary.md) describes.
 
 ## Toolbar
 

@@ -26,7 +26,7 @@
   }
 </script>
 
-<SeqoyaLab trunk="trivial" routingEnabled vigor={{ rollup: exampleVigor }}
+<SeqoyaLab trunk="trivial" vigor={{ rollup: exampleVigor }}
   onRefreshSubscriptions={() => { current = loaded; }} {onRenameSubscription}
   subscriptions={{ ...view, saveUserScore: (driver, account, userScore) => updateAccount(driver, account, { userScore }) }}
   onOpenUsage={(driver, subscription) => { current = {

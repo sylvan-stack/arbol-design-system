@@ -10,7 +10,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The Intelligence Providers page opens on Subscriptions with sample accounts and a Vigor tab. Routing appears when enabled.',
+          'The Intelligence Providers page opens on Subscriptions with sample accounts, followed by Vigor and Routing.',
       },
     },
   },
@@ -19,6 +19,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { args: {} };
 
-export const RoutingEnabled: StoryObj<typeof IntelligenceProviders> = {
-  render: () => ({ Component: IntelligenceProviders, props: { routingEnabled: true, tab: 'Routing' } }),
+export const Routing: StoryObj<typeof IntelligenceProviders> = {
+  render: () => ({ Component: IntelligenceProviders, props: { tab: 'Routing' } }),
 };

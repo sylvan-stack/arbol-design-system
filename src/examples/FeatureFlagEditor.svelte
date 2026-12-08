@@ -1,64 +1,231 @@
 <script lang="ts">
-  import Button from '../components/Button.svelte';
-  import Switch from '../components/Switch.svelte';
-  import TextField from '../components/TextField.svelte';
-  import ConfirmAction from '../patterns/ConfirmAction.svelte';
+  type Example = 'populated' | 'empty' | 'individual' | 'group-off' | 'group-on' | 'unreadable';
+  type Row = { child?: boolean; dimmed?: boolean; key?: string; detail?: string; hooks?: readonly string[] };
+  let { initial = 'populated', temporaryBuild = false }: { initial?: Example; temporaryBuild?: boolean } = $props();
+  const tooltipID = $props.id();
+  const modes = ['Off', 'Individual', 'On'] as const;
+  const cueStopKey = 'agent_policy__cue_cards__stop_on_unread';
+  const outlineKey = 'arbol_builds__temporary_outline';
+  const relayKey = 'local.deck-talk.forester-feed';
+  const systemInstructionsKey = 'agent_policy__system_instructions';
+  const groups = [
+    { id: 'forester', label: 'Forester', rules: [
+      { key: 'agent_policy__forester__run', label: 'Run Forester', enabled: true,
+        detail: 'Runs automatic checks and prepares Cue Cards. Session and prompt tracking continue when paused.',
+        hooks: ['PreToolUse', 'PostToolUse', 'UserPromptSubmit', 'Stop'] },
+      { key: 'agent_policy__forester__feed', label: 'Publish Forester Feed', enabled: true,
+        detail: 'Publishes new Feed posts. Ledger recording and existing posts stay available when paused.',
+        hooks: ['All Forester hooks'] },
+      { key: 'agent_policy__editing__require_intention', label: 'Require an open Intention', enabled: true,
+        detail: 'Checks booked edits before they run and reports shell changes outside the Intention.',
+        hooks: ['PreToolUse', 'PostToolUse'] },
+      { key: 'agent_policy__native_launches__require_app_request', label: 'Require request to launch Arbol apps',
+        detail: 'Requires an owner request before launching Elma, Seqoya, or Willo.',
+        enabled: true, hooks: ['PreToolUse'] },
+      { key: 'agent_policy__native_launches__require_browser_test_request', label: 'Require request to run Browser native tests',
+        detail: 'Requires an owner request before running a Browser native test or smoke check.',
+        enabled: true, hooks: ['PreToolUse'] },
+      { key: 'agent_policy__cue_cards__delivery', label: 'Deliver Cue Cards', enabled: false,
+        detail: 'Adds matching Cue Cards when a prompt is submitted.', hooks: ['UserPromptSubmit'] },
+      { key: cueStopKey, label: 'Require reading before finishing', enabled: false,
+        detail: 'Pauses turn completion once when required Cue Card material is unread.', hooks: ['Stop'] },
+      { key: 'agent_policy__forester__interrupt_kimi_shell_reports', label: 'Interrupt Kimi for shell reports',
+        detail: 'Queues shell reports and pauses Kimi’s next tool call or turn completion to deliver them.',
+        enabled: true, hooks: ['PreToolUse', 'PostToolUse', 'Stop'] },
+    ] },
+    { id: 'system-instructions', label: 'System Instructions', rules: [
+      { key: systemInstructionsKey + '__require_validation_summary', label: 'Require a validation summary', enabled: false,
+        detail: 'Asks Steady agents to report checks and results after changing code.', hooks: [] },
+      { key: systemInstructionsKey + '__state_assumptions', label: 'Require consequential assumptions to be stated', enabled: false,
+        detail: 'Asks Steady agents to state consequential assumptions in their final response.', hooks: [] },
+      { key: systemInstructionsKey + '__require_dependency_approval', label: 'Require approval for new dependencies', enabled: false,
+        detail: 'Requires owner approval before Steady agents add a runtime dependency.', hooks: [] },
+      { key: systemInstructionsKey + '__require_migration_rollback', label: 'Require a rollback plan for migrations', enabled: false,
+        detail: 'Asks Steady agents to explain recovery before applying a schema or data migration.', hooks: [] },
+    ] },
+    { id: 'builds', label: 'Builds', rules: [
+      { key: outlineKey, label: 'Show temporary Build outline', enabled: true,
+        detail: 'Outlines preview and candidate windows in orange.', hooks: [] },
+    ] },
+  ] as const;
+  type GroupID = (typeof groups)[number]['id'];
+  type GroupMode = (typeof modes)[number];
 
-  let { initial = 'populated' }: { initial?: 'populated' | 'empty' | 'unreadable' } = $props();
-  const examples = () => [
+  const individualModes: Record<GroupID, GroupMode> = {
+    forester: 'Individual', 'system-instructions': 'Individual', builds: 'Individual',
+  };
+  let groupModes = $state({ ...individualModes });
+  let rules = $state<Record<string, boolean>>({});
+  let relayEnabled = $state(false);
+  let relayDetail = $derived('Forwards Forester Feed posts to the Stream Deck. '
+    + (relayEnabled ? 'The relay is running.' : 'Paused in macOS.'));
+  let outlined = $derived(temporaryBuild && (groupModes.builds === 'Individual'
+    ? rules[outlineKey] : groupModes.builds === 'On'));
+  let flags = $state([
     { key: 'sample_compact_view', enabled: false },
     { key: 'sample_preview', enabled: true },
-  ];
-  let flags = $state<{ key: string; enabled: boolean }[]>([]);
-  let failed = $state(false);
-  let draft = $state('');
-  let removing = $state('');
+  ]);
   $effect(() => {
-    flags = initial === 'populated' ? examples() : [];
-    failed = initial === 'unreadable';
-    draft = '';
-    removing = '';
+    const foresterMode = initial === 'group-off' ? 'Off' : initial === 'group-on' ? 'On' : 'Individual';
+    groupModes = { ...individualModes, forester: foresterMode };
+    rules = Object.fromEntries(groups.flatMap(group => group.rules.map(rule => [rule.key, rule.enabled])));
+    rules[cueStopKey] = initial === 'individual' || initial === 'group-off' || initial === 'group-on';
+    flags = initial === 'empty' ? [] : [
+      { key: 'sample_compact_view', enabled: false },
+      { key: 'sample_preview', enabled: true },
+    ];
   });
-  const validation = $derived(!draft ? '' : !/^[a-z][a-zA-Z0-9_-]{0,63}$/.test(draft)
-    ? 'Start with a lowercase letter. Use up to 64 letters, digits, hyphens or underscores.'
-    : flags.some(flag => flag.key === draft) ? 'This key already exists.' : '');
 
-  function add(event: SubmitEvent) {
-    event.preventDefault();
-    if (!draft || validation) return;
-    flags = [...flags, { key: draft, enabled: false }].sort((a, b) => a.key < b.key ? -1 : 1);
-    draft = '';
-  }
 </script>
 
-<section class="panel stack">
-  <header class="row spread">
-    <div><h2>Feature flags</h2><code>~/.arbol/appconfig/Arbol:Local:Features.json</code></div>
-    <Button label="Reload" onclick={() => { if (failed) { flags = examples(); failed = false; } }} />
+{#snippet flagRow(title: string, enabled: boolean, onclick: () => void, row: Row = {})}
+  {@const descriptionID = tooltipID + '-description-' + row.key}
+  {@const keyID = tooltipID + '-' + row.key}
+  <button type="button" class="flag-row" class:child={row.child} class:dimmed={row.dimmed}
+    role="switch" aria-checked={enabled} aria-label={title}
+    aria-describedby={row.key ? (row.detail ? descriptionID + ' ' + keyID : keyID) : undefined} {onclick}>
+    <span class="flag-label" class:detailed={row.detail}>
+      <span>{title}</span>
+      {#if row.detail}
+        <span id={descriptionID} class="flag-description">
+          {row.detail}
+          {#if row.hooks?.length}<span class="flag-hooks">{row.hooks.join(' · ')}</span>{/if}
+        </span>
+      {/if}
+    </span>
+    <span class="track" class:on={enabled} aria-hidden="true"><span></span></span>
+    {#if row.key}<span id={keyID} class="flag-key">{row.key}</span>{/if}
+  </button>
+{/snippet}
+
+<section class="flags-window" class:outlined>
+  <header>
+    <span class="window-controls" aria-hidden="true"><i></i><i></i><i></i></span>
+    <h2>Arbol Flags</h2>
   </header>
-  {#if failed}
+  {#if initial === 'unreadable'}
     <p role="alert">Could not read the flag profile.</p>
-  {:else}
-    {#each flags as flag (flag.key)}
-      <div class="row spread">
-        <Switch label={flag.key} bind:checked={flag.enabled} />
-        <Button label="Remove" title={'Remove ' + flag.key} onclick={() => removing = flag.key} />
-      </div>
-    {:else}
-      <p>No flags yet. Add a key below to create your first flag.</p>
-    {/each}
-    <hr class="rule" />
-    <form class="row" onsubmit={add}>
-      <TextField label="New flag key" bind:value={draft} error={validation} />
-      <Button type="submit" label="Add flag" disabled={!draft || !!validation} />
-    </form>
-    <p class="small muted">New flags start off. Changes save to the profile immediately.</p>
   {/if}
+  <div class="rows">
+    {#if initial !== 'unreadable'}
+      {#each groups as group (group.id)}
+        <div class="flag-row group">
+          <span>{group.label}</span>
+          <div class="group-mode" role="radiogroup" aria-label={group.label}>
+            {#each modes as mode (mode)}
+              <label class="segment">
+                <input type="radio" name={tooltipID + '-' + group.id} value={mode} bind:group={groupModes[group.id]} />
+                <span>{mode}</span>
+              </label>
+            {/each}
+          </div>
+        </div>
+        {#each group.rules as rule (rule.key)}
+          {@render flagRow(rule.label, rules[rule.key], () => rules[rule.key] = !rules[rule.key], {
+            child: true, dimmed: groupModes[group.id] === 'Off', key: rule.key, detail: rule.detail, hooks: rule.hooks,
+          })}
+        {/each}
+      {/each}
+    {/if}
+    <div class="flag-row group" role="heading" aria-level="3">Deck Talk</div>
+    {@render flagRow('Relay Forester Feed', relayEnabled, () => relayEnabled = !relayEnabled, {
+      child: true, key: relayKey, detail: relayDetail,
+    })}
+    {#if initial !== 'unreadable'}
+      {#each flags as flag (flag.key)}
+        {@render flagRow(flag.key, flag.enabled, () => flag.enabled = !flag.enabled, { key: flag.key })}
+      {/each}
+    {/if}
+  </div>
 </section>
-{#if removing}
-  <ConfirmAction title="Remove flag?" description={'Remove ‘' + removing + '’ and its attributes from this profile?'}
-    action="Remove" oncancel={() => removing = ''} onconfirm={() => {
-      flags = flags.filter(flag => flag.key !== removing);
-      removing = '';
-    }} />
-{/if}
+
+<style>
+  .flags-window {
+    inline-size: min(100%, 520px);
+    min-block-size: 180px;
+    background: var(--canvas);
+    color: var(--text);
+  }
+  .flags-window.outlined { outline: 3px solid var(--temporary-build); outline-offset: -3px; }
+  header {
+    display: grid;
+    place-items: center;
+    min-block-size: 40px;
+    position: relative;
+  }
+  h2 { font-size: 14px; font-weight: 600; margin: 0; }
+  .window-controls { position: absolute; inset-inline-start: 14px; display: flex; gap: 7px; }
+  .window-controls i { inline-size: 10px; block-size: 10px; border-radius: 50%; background: #ff5f57; }
+  .window-controls i:nth-child(2) { background: #febc2e; }
+  .window-controls i:nth-child(3) { background: #28c840; }
+  .rows { display: grid; gap: 4px; padding: 8px 20px; }
+  .flag-row {
+    min-block-size: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: start;
+    font: inherit;
+    padding: 0;
+    cursor: pointer;
+    position: relative;
+  }
+  .flag-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  .group { cursor: default; font-weight: 600; }
+  .group-mode {
+    display: flex;
+    padding: 2px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--text) 10%, var(--canvas));
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .segment { position: relative; cursor: pointer; }
+  .segment input { position: absolute; opacity: 0; }
+  .segment span { display: block; padding: 2px 9px; border-radius: 4px; }
+  .segment input:checked + span { background: var(--canvas); box-shadow: 0 1px 3px #0002; }
+  .segment input:focus-visible + span { outline: 2px solid var(--accent); }
+  .child { padding-inline-start: 17px; }
+  .flag-label { display: grid; gap: 3px; }
+  .flag-label.detailed { padding-block: 5px; }
+  .flag-description { color: var(--muted); font: 11px/15px system-ui, sans-serif; }
+  .dimmed { color: var(--muted); }
+  .dimmed .track { opacity: 0.6; }
+  .dimmed .track.on { background: var(--muted); }
+  .track {
+    display: flex;
+    align-items: center;
+    flex: 0 0 38px;
+    min-block-size: 22px;
+    border-radius: 999px;
+    padding: 0 3px;
+    background: var(--muted);
+    box-sizing: border-box;
+  }
+  .track span { block-size: 16px; inline-size: 16px; border-radius: 50%; background: #fff; }
+  .track.on { background: #2eae52; justify-content: flex-end; }
+  .flag-key {
+    display: none;
+    position: absolute;
+    inset-block-start: calc(100% + 4px);
+    inset-inline-start: 0;
+    z-index: 1;
+    pointer-events: none;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    color: var(--text);
+    background: var(--canvas);
+    border-radius: 5px;
+    padding: 4px 8px;
+    box-shadow: 0 2px 6px #0003;
+    font: 11px/16px monospace;
+  }
+  .child .flag-key { inset-inline-start: 17px; }
+  .flag-hooks { display: block; margin-block-start: 3px; font: 10px/13px monospace; }
+  .flag-row:hover .flag-key, .flag-row:focus-visible .flag-key { display: block; }
+  [role="alert"] { margin: 8px 20px; }
+</style>

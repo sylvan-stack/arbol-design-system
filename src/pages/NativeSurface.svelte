@@ -38,6 +38,7 @@
     traySeqoyaShortcutAvailable = true,
     trayWilloShortcutAvailable = true,
     temporaryBuild = '',
+    showTemporaryOutline = true,
   }: {
     surface?: string;
     trayCatalogueState?: TrayCatalogueState;
@@ -54,6 +55,7 @@
     trayWilloShortcutAvailable?: boolean;
     /** The number of a Build that is not the installed stable one; empty for the stable Build. */
     temporaryBuild?: string;
+    showTemporaryOutline?: boolean;
   } = $props();
   let feedback = $state('');
   let url = $state('');
@@ -308,7 +310,7 @@
     {#each previewWindows as window (window.id)}
       <section
         class="window preview-window"
-        class:temporary-build={Boolean(temporaryBuild)}
+        class:temporary-build={Boolean(temporaryBuild) && showTemporaryOutline}
         aria-label={temporaryBuild ? `${window.surface} · temporary Build ${temporaryBuild}` : window.surface}
         tabindex="-1"
         bind:this={previewFrames[window.id]}
@@ -349,7 +351,7 @@
 {:else}
 <div class="native stack">
   <p class="eyebrow">Native adapter specification · Browser equivalent</p>
-  <div class="window" class:temporary-build={Boolean(temporaryBuild)}>
+  <div class="window" class:temporary-build={Boolean(temporaryBuild) && showTemporaryOutline}>
     <div class="titlebar">
       <span class="lights" aria-hidden="true">● ● ●</span><strong
         >{surface}{temporaryBuild ? ` · temporary Build ${temporaryBuild}` : ''}</strong

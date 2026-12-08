@@ -144,4 +144,4 @@ Compare the separately authored [successor specimen](reference.html) and see [ca
 
 ## Subscriptions Routing tab
 
-Seqoya shows Routing beside Subscriptions and Vigor when the local feature flag `seqoya_subscriptions_routing` is enabled. Disabling the flag while Routing is selected returns the window to Subscriptions. Changing the flag preserves the current selection on the other tabs.
+Seqoya always shows Routing as the third tab, beside Subscriptions and Vigor. It displays the placeholder “Routing controls will appear here.”
