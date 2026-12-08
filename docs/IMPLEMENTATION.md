@@ -70,6 +70,10 @@ arbol-design-system:@code/src/stories/browser-window.stories.ts
 arbol-design-system:@code/src/stories/arbol-browser.stories.ts
 -->
 
+## Native tray component releases
+
+Supply install events with their original timestamps, independently of the components still running an older version. The native adapter owns restart eligibility, work-impact wording and execution; derive the green recent-install cue from the five-minute windows, never use that timer to clear a pending restart. `Native adapters/Tray Menu` demonstrates expiry and a successful restart using local preview state only.
+
 ## Boundaries to implement in an application
 
 The catalog demonstrates visual composition and local interactions. It does not provide backend persistence, authentication, provider catalogs, file uploads, source synchronization, cross-window request resolution, durable draft storage, actual Git operations or production permission enforcement. Notification tests and tool actions are local previews. Avoid wiring a production side effect directly to a Storybook fixture callback.

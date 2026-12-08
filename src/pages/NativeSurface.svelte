@@ -26,6 +26,8 @@
     traySelectionProblem = '',
     trayRunningBuild = '0',
     trayNewBuild = '',
+    trayInstalls = [],
+    trayRestarts = [],
     trayRendererState = 'available',
     trayBackendAvailable = true,
     trayShortcutAvailable = true,
@@ -39,6 +41,8 @@
     traySelectionProblem?: string;
     trayRunningBuild?: string;
     trayNewBuild?: string;
+    trayInstalls?: { name: string; version: string; installedAt: number }[];
+    trayRestarts?: { name: string; version: string; impact: string; action: string }[];
     trayRendererState?: TrayRendererState;
     trayBackendAvailable?: boolean;
     trayShortcutAvailable?: boolean;
@@ -63,6 +67,34 @@
   let startedBuild = $state('');
   const runningBuild = $derived(startedBuild || trayRunningBuild);
   const updateBuild = $derived(trayNewBuild !== runningBuild ? trayNewBuild : '');
+  const recentWindow = 5 * 60_000;
+  let now = $state(Date.now());
+  $effect(() => {
+    if (surface !== 'Tray Menu' || !trayRunning) return;
+    const installs = trayInstalls;
+    let timer: ReturnType<typeof setTimeout>;
+    function refresh() {
+      const current = Date.now();
+      now = current;
+      const next = Math.min(...installs.map(({ installedAt }) =>
+        installedAt > current ? installedAt : installedAt + recentWindow).filter(time => time > current));
+      if (Number.isFinite(next)) timer = setTimeout(refresh, next - current);
+    }
+    refresh();
+    return () => clearTimeout(timer);
+  });
+  const recentInstalls = $derived(trayInstalls.filter(({ installedAt }) =>
+    installedAt <= now && now < installedAt + recentWindow).sort((a, b) => b.installedAt - a.installedAt));
+  let restarted = $state<Record<string, string>>({});
+  const pendingRestarts = $derived(trayRestarts.filter(row => restarted[row.name] !== row.version));
+  const trayLabel = $derived(['Arbol', recentInstalls.length && 'Recent installs',
+    pendingRestarts.length && 'Restart needed', updateBuild && `Build ${updateBuild} available`].filter(Boolean).join(', '));
+  function restartComponent(name: string, version: string) {
+    restarted[name] = version;
+    trayFeedback = `Restarted ${name} with ${version} in this preview.`;
+    trayOpen = false;
+    trayButton?.focus();
+  }
   const fixtureTrunks = ['trivial', 'research'];
   const catalogueMessages = {
     loading: 'Loading Trunks…',
@@ -189,19 +221,38 @@
       {#if trayRunning}
         <details class="tray" bind:open={trayOpen}>
           <summary
-            aria-label={updateBuild ? `Arbol, Build ${updateBuild} available` : 'Arbol'}
-            title={updateBuild ? `Arbol, Build ${updateBuild} available` : 'Arbol'}
+            aria-label={trayLabel}
+            title={trayLabel}
             bind:this={trayButton}
             onkeydown={closeTrayOnEscape}
           >
             <span class="tray-icon" style:--tray-icon={`url("${arbolMenuBarIcon}")`} aria-hidden="true"></span>
-            {#if updateBuild}<span class="tray-badge" aria-hidden="true">!</span>{/if}
+            {#if recentInstalls.length}<span class="install-dot" aria-hidden="true"></span>{/if}
+            {#if updateBuild || pendingRestarts.length}<span class="tray-badge" aria-hidden="true">!</span>{/if}
           </summary>
           <div class="tray-menu">
             <div class="tray-info small">
               <div>Current Trunk: {currentTrunkInfo}{trayCatalogueState === 'available' && selectionProblem ? ` — ${selectionProblem}` : ''}</div>
               <div>Running Build {runningBuild}</div>
             </div>
+            {#if recentInstalls.length}
+              <section class="release-group small" aria-label="Recent installs">
+                <strong class="installed">Recent installs</strong>
+                {#each recentInstalls as install}
+                  <div>{install.name} · {install.version} · <time datetime={new Date(install.installedAt).toISOString()}>{new Date(install.installedAt).toLocaleTimeString()}</time></div>
+                {/each}
+              </section>
+            {/if}
+            {#if pendingRestarts.length}
+              <section class="release-group small" aria-label="Restart needed">
+                <strong>Restart needed</strong>
+                {#each pendingRestarts as row (row.name)}
+                  <div>{row.name} · {row.version}</div>
+                  <div class="muted">{row.impact}</div>
+                  <button class="tray-command" onkeydown={closeTrayOnEscape} onclick={() => restartComponent(row.name, row.version)}>{row.action}</button>
+                {/each}
+              </section>
+            {/if}
             {#if updateBuild}
               <button class="tray-command tray-update" onkeydown={closeTrayOnEscape} onclick={() => startNewVersion(updateBuild)}>
                 Start new version <span class="small muted">Build {updateBuild}</span>
@@ -481,6 +532,24 @@ repository: sample-repo</pre>
     height: 18px;
     mask: var(--tray-icon) center / contain no-repeat;
     background-color: currentColor;
+  }
+  .install-dot {
+    position: absolute;
+    inset-inline-start: 2px;
+    inset-block-end: 2px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 0 1px var(--inset);
+  }
+  .installed { color: var(--success); }
+  .release-group {
+    display: grid;
+    gap: 4px;
+    width: min(28ch, 70vw);
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--border);
   }
   .tray-badge {
     position: absolute;
