@@ -18,6 +18,7 @@ export interface BrowserCardTab {
 /** One card of the profile sidebar. `tabs` holds the tabs of a profile that is not selected. */
 export interface BrowserProfileCard {
   id: string;
+  instance?: string;
   name: string;
   unavailable?: boolean;
   tabs: BrowserCardTab[];
@@ -36,8 +37,10 @@ export interface BrowserControlState {
   titles?: Record<string, string>;
   /** History of the selected tab. */
   history?: { back: boolean; forward: boolean };
-  /** Every profile, in sidebar order. Without it the window shows one Default profile. */
+  /** Saved profile names in sidebar order; may arrive after live window state. */
   profiles?: BrowserProfileCard[];
+  /** When supplied separately, these are the authoritative tab rows, even before a profile is in the catalogue. */
+  profileTabs?: { id: string; instance: string; tabs: BrowserCardTab[] }[];
   /** The selected profile. */
   profile?: string;
   /** The profile whose session is starting. */
@@ -49,6 +52,26 @@ export interface BrowserControlAction {
   method: BrowserMethod;
   params: { tab?: string; url?: string; profile?: string };
 }
+function defaultProfileName(id: string): string {
+  if (/^seqoya-[0-9a-f]{32}$/.test(id)) return `Seqoya · ${id.slice(-8)}`;
+  return id.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+}
+
+/** Never let a stale catalogue hide the Keep button on a live tab. Labels
+ * belong to an incarnation; a reused profile ID must not inherit the old one. */
+export function browserProfileCards(state: BrowserControlState): BrowserProfileCard[] {
+  const live = new Map(state.profileTabs?.map(member => [member.id, member]));
+  const cards = (state.profiles ?? []).map(card => {
+    const member = live.get(card.id);
+    if (!member) return state.profileTabs ? { ...card, tabs: [] } : card;
+    live.delete(card.id);
+    return { ...member, name: member.instance === card.instance ? card.name : defaultProfileName(member.id) };
+  });
+  for (const member of live.values()) cards.push({ ...member, name: defaultProfileName(member.id) });
+  const id = state.profile ?? 'default';
+  return cards.length ? cards : [{ id, name: defaultProfileName(id), tabs: [] }];
+}
+
 export const browserTabLimit = 7;
 /** The sign that an agent is at work in a tab, in words. Nothing while no agent is at work. */
 export function agentSign(agents: string[] = []) {

@@ -111,6 +111,8 @@ The hint takes no keyboard focus when it appears, so a key that the person meant
 
 Assistive technology hears the hint once. For the selected tab the foot of the sidebar announces the words. For every other tab a status region that is not drawn announces **About to close:** and the page title. The row's button has the accessible name **Leave tab open:** and the page title.
 
+A live tab gets a row even if its profile is not yet in the saved catalogue. The card uses the profile's fallback name until the label for that same instance arrives. Loading the label must not remove the button, move focus, or restart the ten seconds. Keeping a background tab does not select it. When the saved names arrive, the card can move once to its saved place and take the colour of that place. A profile with live tabs is never shown as unavailable.
+
 **Leave tab open** does not wait for another request of the window, and not for the person's own tab selection. It is unavailable only while the Browser host cannot be reached. The component reports it with the tab and the tab's profile, because the hint also shows in the card of a profile that is not selected.
 
 ## State of the selected tab

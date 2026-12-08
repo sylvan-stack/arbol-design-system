@@ -30,7 +30,7 @@ export const LongAgentName: Story = { args: { variant: 'long-name' }, parameters
 
 // The hint before an agent closes a tab.
 export const AgentAboutToCloseTab: Story = { args: { variant: 'closing' }, parameters: describe(
-  'An agent is about to close the tab in front and a tab of another profile. Each row reads About to close with Leave tab open below it. For the tab in front the foot of the sidebar names the agent and holds the same button at full width. The hint takes no focus and shows no countdown.') };
+  'Both the selected tab and a background tab have a Leave tab open button. The background profile’s live row appears before its saved name loads. Keep that tab without selecting it, or load the profile names while its hint is still showing. Neither action takes focus or restarts the hint.') };
 
 // Profiles, the tab limit, long text and a short window.
 export const OpeningProfile: Story = { args: { variant: 'opening-profile' }, parameters: describe(

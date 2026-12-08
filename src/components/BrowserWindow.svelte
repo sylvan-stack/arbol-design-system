@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick, type Snippet } from 'svelte';
-  import { agentSign, closingHint, browserControls, browserTabLimit, type BrowserCardTab, type BrowserControlState, type BrowserControlAction, type BrowserMethod, type BrowserProfileCard } from '../sections/browser-control';
+  import { agentSign, closingHint, browserControls, browserProfileCards, browserTabLimit, type BrowserCardTab, type BrowserControlState, type BrowserControlAction, type BrowserMethod, type BrowserProfileCard } from '../sections/browser-control';
   /** The signed Browser's window in the sidebar-cards layout. Controlled: it draws `state` and reports what the person asks for. */
   let { state: model, onaction, foreground = false, height = 468, children }: {
     state: BrowserControlState; onaction: (action: BrowserControlAction) => void;
@@ -18,7 +18,7 @@
   let recoverTrigger = $state<HTMLButtonElement>();
   const controls = $derived(browserControls(model));
   const confirming = $derived(controls.offersRecovery && confirmation === controls.tab?.tab);
-  const cards = $derived<BrowserProfileCard[]>(model.profiles?.length ? model.profiles : [{ id: 'default', name: 'Default', tabs: [] }]);
+  const cards = $derived(browserProfileCards(model));
   const current = $derived(model.profile ?? cards[0].id);
   const ownTabs = $derived<BrowserCardTab[]>(model.tabs.map(tab => ({ tab: tab.tab, title: model.titles?.[tab.tab] || 'New tab', agents: tab.agents, closing: tab.closing })));
   const full = $derived(model.tabs.length >= browserTabLimit);
@@ -101,7 +101,7 @@
             title={full ? 'Close a tab before opening an eighth tab in this profile' : 'New tab'} onclick={() => act('new_tab')}>+</button>
         </div>
         <nav aria-label="Browser profiles" aria-busy={model.opening !== undefined}>
-          {#each cards as card, index (card.id)}
+          {#each cards as card, index (`${card.id}:${card.instance ?? ''}`)}
             {@const own = card.id === current}
             {@const name = card.unavailable ? card.name + ' (unavailable)' : card.name}
             {@const tabs = own ? ownTabs : card.tabs}

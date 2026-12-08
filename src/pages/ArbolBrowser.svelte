@@ -41,6 +41,19 @@
       profileMessage: variant === 'profile-failed' ? 'Could not load or change the Browser profiles.' : '' };
   }
   let model = $state<BrowserControlState>(untrack(example));
+  let catalogueLoaded = $state(false);
+  // The host can report a tab in a newly opened profile before the catalogue
+  // supplies its label. Loading that label must not dismiss or reset a hint.
+  const presented = $derived.by(() => {
+    if (variant !== 'closing') return model;
+    const profiles = model.profiles ?? [];
+    return { ...model,
+      profiles: profiles.filter(card => catalogueLoaded || card.id !== 'personal')
+        .map(card => ({ ...card, instance: `sample-${card.id}`, tabs: [] })),
+      profileTabs: profiles.filter(card => !card.unavailable && (card.id === model.profile || card.tabs.length))
+        .map(card => ({ id: card.id, instance: `sample-${card.id}`, tabs: card.tabs })),
+    };
+  });
   let next = 2;
   let note = $state('A fictional unsaved note');
   let feedback = $state('');
@@ -61,7 +74,7 @@
   }
   function reset() {
     for (const id in parked) delete parked[id];
-    model = example(); model.connection = 'ready'; model.problem = '';
+    model = example(); model.connection = 'ready'; model.problem = ''; catalogueLoaded = false;
   }
   function showProfile(id: string, tab?: string) {
     const cards = model.profiles ?? [];
@@ -87,8 +100,12 @@
       return;
     }
     if (method === 'keep_tab') {
-      const kept = everyTab().find(tab => tab.tab === params.tab);
-      if (kept) kept.closing = undefined;
+      const tabs = params.profile === model.profile ? model.tabs : model.profiles?.find(card => card.id === params.profile)?.tabs;
+      const kept = tabs?.find(tab => tab.tab === params.tab);
+      if (!kept?.closing) return;
+      kept.closing = undefined;
+      const parkedTab = params.profile && parked[params.profile]?.tabs.find(tab => tab.tab === params.tab);
+      if (parkedTab) parkedTab.closing = undefined;
       feedback = 'Local preview: the tab stays open. In the production window no agent can close it afterwards.';
       return;
     }
@@ -123,7 +140,7 @@
 <section class="browser-preview" aria-label="Arbol Browser local design preview"
   oncopycapture={(event) => event.preventDefault()} oncutcapture={(event) => event.preventDefault()}>
   <p class="boundary">Local design preview · Fictional data. The input block of a page that is not ready, IPC authentication, page health and profile storage are supplied by the production host.</p>
-  <BrowserWindow state={model} onaction={action} height={variant === 'many-profiles' ? 320 : variant === 'closing' ? 620 : 468}>
+  <BrowserWindow state={presented} onaction={action} height={variant === 'many-profiles' ? 320 : variant === 'closing' ? 620 : 468}>
     <div class="page">
       {#if current}<h2>Fictional document</h2><p>The production page stays live in its own native view. This preview provides no native input gate.</p>
         <label>Example note <input bind:value={note} disabled={!current.inputReady} /></label>
@@ -142,6 +159,7 @@
     {/if}
     {#if model.pending}<Button label="Complete local request" onclick={completeLocalRequest} />{/if}
     {#if model.opening && variant === 'opening-profile'}<Button label="Complete local profile opening" onclick={() => showProfile(model.opening!)} />{/if}
+    {#if variant === 'closing' && !catalogueLoaded}<Button label="Load profile names" onclick={() => { catalogueLoaded = true; }} />{/if}
     {#if variant === 'closing' && hinted}<Button label="Let the local 10 seconds pass" onclick={passLocalHint} />{/if}
     {#if model.connection !== 'ready' || (variant === 'closing' && !hinted)}<Button label="Reset local preview" onclick={reset} />{/if}
     {#if feedback}<p role="status">{feedback}</p>{/if}

@@ -7,7 +7,7 @@ export { default as BrowserProfiles } from './pages/BrowserProfiles.svelte';
 export { default as WilloStation } from './pages/WilloStation.svelte';
 export type { ChatSessionRow } from './pages/WilloStation.svelte';
 export { mountProfileNavigation } from './components/browser-profile-navigation.mjs';
-export { browserControls } from './sections/browser-control';
+export { browserControls, browserProfileCards } from './sections/browser-control';
 export type { BrowserControlState, BrowserControlAction, BrowserTab, BrowserMethod, BrowserProfileCard } from './sections/browser-control';
 export { default as Card } from './components/Card.svelte';
 export { default as Checkbox } from './components/Checkbox.svelte';
