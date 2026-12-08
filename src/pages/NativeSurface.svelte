@@ -21,7 +21,7 @@
   type PreviewSurface = 'Elma Chat' | 'Seqoya Lab' | 'Willo Station';
   // Supplied only for an observed running instance; install receipts are not restart evidence.
   type Restart = { name: string; instance: string; runningBuild: string; stableBuild: string;
-    reason: string; impact: string; actionable: boolean };
+    reason: string; impact: string; actionable: boolean; deferred?: boolean };
   type PreviewWindow = { id: string; surface: PreviewSurface; trunk: string; failed: boolean };
   let {
     surface = 'Go to Page',
@@ -96,9 +96,9 @@
   function confirmRestart(row: Restart) {
     confirming = undefined;
     if (trayReleaseAvailable && pendingRestarts.some(current => targetKey(current) === targetKey(row)
-      && current.actionable && current.reason === row.reason && current.impact === row.impact)) {
-      restarted = [...restarted, targetKey(row)];
-      trayFeedback = `Restarted ${row.instance} on Build ${row.stableBuild} in this preview.`;
+      && (current.actionable || current.deferred) && current.reason === row.reason && current.impact === row.impact)) {
+      if (!row.deferred) restarted = [...restarted, targetKey(row)];
+      trayFeedback = row.deferred ? `Waiting for current work; Build ${row.stableBuild} will be selected when safe.` : `Restarted ${row.instance} on Build ${row.stableBuild} in this preview.`;
     } else {
       trayFeedback = 'Restart target changed. Review the refreshed status.';
     }
@@ -248,9 +248,9 @@
               <section class="release-group small" aria-label="Restart needed">
                 <strong>Restart needed ({pendingRestarts.length})</strong>
                 {#each pendingRestarts as row (targetKey(row))}
-                  <button class="tray-command" disabled={!row.actionable || !trayReleaseAvailable}
+                  <button class="tray-command" disabled={!(row.actionable || row.deferred) || !trayReleaseAvailable}
                     onkeydown={closeTrayOnEscape} onclick={() => { confirming = row; }}>
-                    {row.actionable ? 'Restart ' : ''}{row.name} · {row.instance} · {row.runningBuild} running → {row.stableBuild} stable · {row.reason} · {row.impact}
+                    {row.deferred ? 'Switch after current work · ' : row.actionable ? 'Restart ' : ''}{row.name} · {row.instance} · {row.runningBuild} running → {row.stableBuild} stable · {row.reason} · {row.impact}
                   </button>
                 {/each}
               </section>
@@ -301,8 +301,8 @@
     </div>
     {#if confirming}
       {@const row = confirming}
-      <ConfirmAction title={`Restart ${row.instance} on Build ${row.stableBuild}?`} description={`${row.reason} ${row.impact}`}
-        action="Restart" actionTone="primary" oncancel={() => { confirming = undefined; }} onconfirm={() => confirmRestart(row)} />
+      <ConfirmAction title={row.deferred ? `Switch ${row.name} to Build ${row.stableBuild} after current work?` : `Restart ${row.instance} on Build ${row.stableBuild}?`} description={`${row.reason} ${row.impact}`}
+        action={row.deferred ? "Switch after current work" : "Restart"} actionTone="primary" oncancel={() => { confirming = undefined; }} onconfirm={() => confirmRestart(row)} />
     {/if}
     <p class="small muted" role="status">{trayRunning ? trayFeedback : 'Arbol quit in this preview.'}</p>
     {#each previewWindows as window (window.id)}

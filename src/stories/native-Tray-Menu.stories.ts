@@ -9,7 +9,9 @@ const nativeRestart = { name: 'Arbol App', instance: 'Seqoya Lab · 431', runnin
 const browserRestart = { name: 'Arbol Browser', instance: 'guard:20:432', runningBuild: '20', stableBuild: '21',
   reason: 'Earlier signed Browser image is in use.',
   impact: 'Finish the Browser session normally. Its next launch uses the selected image.', actionable: false };
-const restarts = [nativeRestart, browserRestart];
+const driverSwitch = { name: 'Codex Driver', instance: 'example-invocation', runningBuild: 'a', stableBuild: 'b',
+  reason: 'A Driver invocation still holds custody.', impact: 'Current work finishes unchanged. No Driver is launched.', actionable: false, deferred: true };
+const restarts = [nativeRestart, browserRestart, driverSwitch];
 const meta = {
   title: 'Native adapters/Tray Menu',
   component: Component,
