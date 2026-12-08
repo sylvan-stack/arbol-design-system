@@ -5,6 +5,7 @@
   import WilloStation from './WilloStation.svelte';
   import { importedChatSessions, recentChatSessions } from '../fixtures/willo-chat-sessions';
   import type { WorkspaceTrunkSelector } from '../types';
+  import ConfirmAction from '../patterns/ConfirmAction.svelte';
   import CommandPalette from '../patterns/CommandPalette.svelte';
   import EntityPicker from '../patterns/EntityPicker.svelte';
   import RelationshipEditor from '../patterns/RelationshipEditor.svelte';
@@ -18,6 +19,9 @@
   type TrayCatalogueState = 'available' | 'loading' | 'empty' | 'unavailable';
   type TrayRendererState = 'available' | 'load-failed';
   type PreviewSurface = 'Elma Chat' | 'Seqoya Lab' | 'Willo Station';
+  // Supplied only for an observed running instance; install receipts are not restart evidence.
+  type Restart = { name: string; instance: string; runningBuild: string; stableBuild: string;
+    reason: string; impact: string; actionable: boolean };
   type PreviewWindow = { id: string; surface: PreviewSurface; trunk: string; failed: boolean };
   let {
     surface = 'Go to Page',
@@ -25,7 +29,7 @@
     trayCurrentTrunk,
     traySelectionProblem = '',
     trayRunningBuild = '0',
-    trayNewBuild = '',
+    trayReleaseAvailable = true,
     trayInstalls = [],
     trayRestarts = [],
     trayRendererState = 'available',
@@ -40,9 +44,9 @@
     trayCurrentTrunk?: string;
     traySelectionProblem?: string;
     trayRunningBuild?: string;
-    trayNewBuild?: string;
-    trayInstalls?: { name: string; version: string; installedAt: number }[];
-    trayRestarts?: { name: string; version: string; impact: string; action: string }[];
+    trayReleaseAvailable?: boolean;
+    trayInstalls?: { name: string; version?: string; build: string; installedAt: number }[];
+    trayRestarts?: Restart[];
     trayRendererState?: TrayRendererState;
     trayBackendAvailable?: boolean;
     trayShortcutAvailable?: boolean;
@@ -64,9 +68,6 @@
   let trunkChoice = $state<string>();
   let selectionProblem = $state('');
   let trayFeedback = $state('');
-  let startedBuild = $state('');
-  const runningBuild = $derived(startedBuild || trayRunningBuild);
-  const updateBuild = $derived(trayNewBuild !== runningBuild ? trayNewBuild : '');
   const recentWindow = 5 * 60_000;
   let now = $state(Date.now());
   $effect(() => {
@@ -85,13 +86,22 @@
   });
   const recentInstalls = $derived(trayInstalls.filter(({ installedAt }) =>
     installedAt <= now && now < installedAt + recentWindow).sort((a, b) => b.installedAt - a.installedAt));
-  let restarted = $state<Record<string, string>>({});
-  const pendingRestarts = $derived(trayRestarts.filter(row => restarted[row.name] !== row.version));
-  const trayLabel = $derived(['Arbol', recentInstalls.length && 'Recent installs',
-    pendingRestarts.length && 'Restart needed', updateBuild && `Build ${updateBuild} available`].filter(Boolean).join(', '));
-  function restartComponent(name: string, version: string) {
-    restarted[name] = version;
-    trayFeedback = `Restarted ${name} with ${version} in this preview.`;
+  const targetKey = (row: Restart) => JSON.stringify([row.name, row.instance, row.runningBuild, row.stableBuild]);
+  let restarted = $state<string[]>([]);
+  let confirming = $state<Restart>();
+  const pendingRestarts = $derived(trayRestarts.filter(row => row.instance && row.runningBuild && row.stableBuild
+    && row.runningBuild !== row.stableBuild && !restarted.includes(targetKey(row))));
+  const trayLabel = $derived(['Arbol', recentInstalls.length && `Just installed: ${recentInstalls.length}`,
+    pendingRestarts.length && `Restart needed: ${pendingRestarts.length}`, !trayReleaseAvailable && 'Release status unavailable'].filter(Boolean).join(', '));
+  function confirmRestart(row: Restart) {
+    confirming = undefined;
+    if (trayReleaseAvailable && pendingRestarts.some(current => targetKey(current) === targetKey(row)
+      && current.actionable && current.reason === row.reason && current.impact === row.impact)) {
+      restarted = [...restarted, targetKey(row)];
+      trayFeedback = `Restarted ${row.instance} on Build ${row.stableBuild} in this preview.`;
+    } else {
+      trayFeedback = 'Restart target changed. Review the refreshed status.';
+    }
     trayOpen = false;
     trayButton?.focus();
   }
@@ -129,15 +139,6 @@
     trayOpen = false;
     trayButton?.focus();
   }
-  function startNewVersion(build: string) {
-    startedBuild = build;
-    previewWindows = [];
-    trayFeedback = `Started Build ${build} in this preview.`;
-    trunksOpen = false;
-    trayOpen = false;
-    trayButton?.focus();
-  }
-
   function handleSurfaceShortcut(event: KeyboardEvent) {
     if (surface !== 'Tray Menu' || !trayRunning || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const target = event.code === 'KeyE' && trayShortcutAvailable ? 'Elma Chat'
@@ -228,36 +229,33 @@
           >
             <span class="tray-icon" style:--tray-icon={`url("${arbolMenuBarIcon}")`} aria-hidden="true"></span>
             {#if recentInstalls.length}<span class="install-dot" aria-hidden="true"></span>{/if}
-            {#if updateBuild || pendingRestarts.length}<span class="tray-badge" aria-hidden="true">!</span>{/if}
+            {#if pendingRestarts.length}<span class="tray-badge" aria-hidden="true">!</span>{/if}
           </summary>
           <div class="tray-menu">
             <div class="tray-info small">
               <div>Current Trunk: {currentTrunkInfo}{trayCatalogueState === 'available' && selectionProblem ? ` — ${selectionProblem}` : ''}</div>
-              <div>Running Build {runningBuild}</div>
+              <div>Running Build {trayRunningBuild}</div>
             </div>
             {#if recentInstalls.length}
-              <section class="release-group small" aria-label="Recent installs">
-                <strong class="installed">Recent installs</strong>
+              <section class="release-group small" aria-label="Just installed">
+                <strong class="installed">Just installed ({recentInstalls.length})</strong>
                 {#each recentInstalls as install}
-                  <div>{install.name} · {install.version} · <time datetime={new Date(install.installedAt).toISOString()}>{new Date(install.installedAt).toLocaleTimeString()}</time></div>
+                  <div>{install.name} · {install.version ? `${install.version} (Build ${install.build})` : `Build ${install.build}`} · installed <time title={new Date(install.installedAt).toLocaleString()} datetime={new Date(install.installedAt).toISOString()}>{new Date(install.installedAt).toLocaleTimeString()}</time></div>
                 {/each}
               </section>
             {/if}
             {#if pendingRestarts.length}
               <section class="release-group small" aria-label="Restart needed">
-                <strong>Restart needed</strong>
-                {#each pendingRestarts as row (row.name)}
-                  <div>{row.name} · {row.version}</div>
-                  <div class="muted">{row.impact}</div>
-                  <button class="tray-command" onkeydown={closeTrayOnEscape} onclick={() => restartComponent(row.name, row.version)}>{row.action}</button>
+                <strong>Restart needed ({pendingRestarts.length})</strong>
+                {#each pendingRestarts as row (targetKey(row))}
+                  <button class="tray-command" disabled={!row.actionable || !trayReleaseAvailable}
+                    onkeydown={closeTrayOnEscape} onclick={() => { confirming = row; }}>
+                    {row.actionable ? 'Restart ' : ''}{row.name} · {row.instance} · {row.runningBuild} running → {row.stableBuild} stable · {row.reason} · {row.impact}
+                  </button>
                 {/each}
               </section>
             {/if}
-            {#if updateBuild}
-              <button class="tray-command tray-update" onkeydown={closeTrayOnEscape} onclick={() => startNewVersion(updateBuild)}>
-                Start new version <span class="small muted">Build {updateBuild}</span>
-              </button>
-            {/if}
+            {#if !trayReleaseAvailable}<p class="catalogue-message">Release status unavailable</p>{/if}
             {#if !trayShortcutAvailable}
               <p class="catalogue-message">Option+E unavailable for Elma Chat</p>
             {/if}
@@ -301,6 +299,11 @@
         </details>
       {/if}
     </div>
+    {#if confirming}
+      {@const row = confirming}
+      <ConfirmAction title={`Restart ${row.instance} on Build ${row.stableBuild}?`} description={`${row.reason} ${row.impact}`}
+        action="Restart" actionTone="primary" oncancel={() => { confirming = undefined; }} onconfirm={() => confirmRestart(row)} />
+    {/if}
     <p class="small muted" role="status">{trayRunning ? trayFeedback : 'Arbol quit in this preview.'}</p>
     {#each previewWindows as window (window.id)}
       <section
@@ -547,7 +550,8 @@ repository: sample-repo</pre>
   .release-group {
     display: grid;
     gap: 4px;
-    width: min(28ch, 70vw);
+    overflow-wrap: anywhere;
+    width: min(42ch, 70vw);
     padding: 6px 12px;
     border-bottom: 1px solid var(--border);
   }
@@ -619,12 +623,6 @@ repository: sample-repo</pre>
     border-radius: 5px;
     background: transparent;
     color: var(--text);
-  }
-  .tray-update {
-    white-space: nowrap;
-  }
-  .tray-update span {
-    margin-inline-start: 8px;
   }
   .tray-command:hover:not(:disabled) {
     background: var(--selected);
