@@ -94,7 +94,7 @@
       {/if}
     </span>
     <span class="track" class:on={enabled} aria-hidden="true"><span></span></span>
-    {#if row.key}<span id={keyID} class="flag-key">{row.key}</span>{/if}
+    {#if row.key}<span id={keyID} class="tooltip-text flag-key" role="tooltip">{row.key}</span>{/if}
   </button>
 {/snippet}
 
@@ -189,7 +189,7 @@
   .segment span { display: block; padding: 2px 9px; border-radius: 4px; }
   .segment input:checked + span { background: var(--canvas); box-shadow: 0 1px 3px #0002; }
   .segment input:focus-visible + span { outline: 2px solid var(--accent); }
-  .child { padding-inline-start: 17px; }
+  .child { --flag-indent: 17px; padding-inline-start: var(--flag-indent); }
   .flag-label { display: grid; gap: 3px; }
   .flag-label.detailed { padding-block: 5px; }
   .flag-description { color: var(--muted); font: 11px/15px system-ui, sans-serif; }
@@ -209,23 +209,28 @@
   .track span { block-size: 16px; inline-size: 16px; border-radius: 50%; background: #fff; }
   .track.on { background: #2eae52; justify-content: flex-end; }
   .flag-key {
-    display: none;
-    position: absolute;
-    inset-block-start: calc(100% + 4px);
-    inset-inline-start: 0;
-    z-index: 1;
+    left: auto;
+    inset-inline-start: var(--flag-indent, 0px);
     pointer-events: none;
-    max-inline-size: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+    inline-size: max-content;
+    max-inline-size: calc(100% - var(--flag-indent, 0px));
     overflow-wrap: anywhere;
-    color: var(--text);
-    background: var(--canvas);
-    border-radius: 5px;
-    padding: 4px 8px;
-    box-shadow: 0 2px 6px #0003;
+    border-radius: 6px;
+    padding: 4px 9px;
     font: 11px/16px monospace;
   }
-  .child .flag-key { inset-inline-start: 17px; }
+  .flag-key::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    inset-inline-start: 12px;
+    border-inline: 5px solid transparent;
+    border-top: 5px solid var(--text);
+  }
   .flag-hooks { display: block; margin-block-start: 3px; font: 10px/13px monospace; }
-  .flag-row:hover .flag-key, .flag-row:focus-visible .flag-key { display: block; }
+  .flag-row:hover .flag-key,
+  .rows:not(:has([role='switch']:hover)) .flag-row:focus-visible .flag-key { display: block; }
   [role="alert"] { margin: 8px 20px; }
 </style>

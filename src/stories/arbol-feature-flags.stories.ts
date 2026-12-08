@@ -9,7 +9,11 @@ const meta = {
 } satisfies Meta<typeof Component>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-export const Populated: Story = {};
+export const Populated: Story = {
+  parameters: { docs: { description: { story:
+    'Hover over a flag or tab to its switch. Its code appears immediately above the name, with a pointer to that row.',
+  } } },
+};
 export const TemporaryBuild: Story = { args: { temporaryBuild: true } };
 export const Empty: Story = { args: { initial: 'empty' } };
 export const Individual: Story = { args: { initial: 'individual' } };
