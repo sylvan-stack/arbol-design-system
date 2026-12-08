@@ -16,7 +16,12 @@ export const Populated: Story = {
 };
 export const TemporaryBuild: Story = { args: { temporaryBuild: true } };
 export const Empty: Story = { args: { initial: 'empty' } };
-export const Individual: Story = { args: { initial: 'individual' } };
+export const Individual: Story = {
+  args: { initial: 'individual' },
+  parameters: { docs: { description: { story:
+    'In Individual mode, shell edit reports after commands and Kimi’s delayed shell report interruptions have independent switches.',
+  } } },
+};
 export const GroupOff: Story = { args: { initial: 'group-off' } };
 export const GroupOn: Story = { args: { initial: 'group-on' } };
 export const Unreadable: Story = { args: { initial: 'unreadable' } };
