@@ -21,7 +21,8 @@ export const Individual: Story = {
   parameters: { docs: { description: { story:
     'Turn off Wait for Kimi read receipts while leaving Require reading before finishing on to check immediately. '
     + 'Unbooked and outside-Intention shell findings can be selected independently of report delivery. '
-    + 'Cue Card reading obligations, direct edit bookings, and the CLI’s unfinished leaf requirement each have their own switch.',
+    + 'Cue Card reading obligations, direct edit bookings, and the CLI’s unfinished leaf requirement each have their own switch. '
+    + 'Eight Git switches list the Git hooks that apply them.',
   } } },
 };
 export const GroupOff: Story = {
