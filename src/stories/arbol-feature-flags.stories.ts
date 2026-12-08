@@ -22,6 +22,11 @@ export const Individual: Story = {
     'In Individual mode, shell edit reports after commands and Kimi’s delayed shell report interruptions have independent switches.',
   } } },
 };
-export const GroupOff: Story = { args: { initial: 'group-off' } };
+export const GroupOff: Story = {
+  args: { initial: 'group-off' },
+  parameters: { docs: { description: { story:
+    'Forester is Off. Show build output reminder retains its saved switch position for Individual mode.',
+  } } },
+};
 export const GroupOn: Story = { args: { initial: 'group-on' } };
 export const Unreadable: Story = { args: { initial: 'unreadable' } };
