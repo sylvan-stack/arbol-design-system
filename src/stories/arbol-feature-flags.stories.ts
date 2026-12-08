@@ -20,7 +20,8 @@ export const Individual: Story = {
   args: { initial: 'individual' },
   parameters: { docs: { description: { story:
     'Turn off Wait for Kimi read receipts while leaving Require reading before finishing on to check immediately. '
-    + 'Shell edit reports after commands and Kimi’s delayed shell report interruptions also have independent switches.',
+    + 'Unbooked and outside-Intention shell findings can be selected independently of report delivery. '
+    + 'Cue Card reading obligations, direct edit bookings, and the CLI’s unfinished leaf requirement each have their own switch.',
   } } },
 };
 export const GroupOff: Story = {
