@@ -1,5 +1,6 @@
 <script lang="ts">
-  type Example = 'populated' | 'empty' | 'individual' | 'group-off' | 'group-on' | 'system-instructions-off' | 'unreadable';
+  type Example = 'populated' | 'empty' | 'individual' | 'group-off' | 'group-on' | 'system-instructions-off'
+    | 'git-identity-off' | 'unreadable';
   type Row = { child?: boolean; dimmed?: boolean; key?: string; detail?: string; hooks?: readonly string[] };
   let { initial = 'populated', temporaryBuild = false }: { initial?: Example; temporaryBuild?: boolean } = $props();
   const tooltipID = $props.id();
@@ -8,6 +9,8 @@
   const outlineKey = 'arbol_builds__temporary_outline';
   const relayKey = 'local.deck-talk.forester-feed';
   const systemInstructionsKey = 'agent_policy__system_instructions';
+  const gitIdentityKey = 'agent_policy__git_identity';
+  const commitCreditKey = gitIdentityKey + '__disallow_commit_attribution';
   const groups = [
     { id: 'forester', label: 'Forester', rules: [
       { key: 'agent_policy__forester__run', label: 'Run Forester', enabled: true,
@@ -116,6 +119,16 @@
       { key: systemInstructionsKey + '__require_delegation_request', label: 'Require authorization to delegate', enabled: true,
         detail: 'Adds the delegation authorization instruction at Steady Intake and in Forester-managed native prompts.', hooks: [] },
     ] },
+    { id: 'git-identity', label: 'Git identity', rules: [
+      { key: gitIdentityKey + '__require_owner_identity', label: 'Require the configured Git identity',
+        detail: 'Tells agents to use the configured author and committer identity.', enabled: true, hooks: [] },
+      { key: commitCreditKey, label: 'Exclude agent credit from commits',
+        detail: 'Tells agents to omit agent credit from commit messages and trailers.', enabled: true, hooks: [] },
+      { key: gitIdentityKey + '__disallow_pr_attribution', label: 'Exclude agent credit from pull requests',
+        detail: 'Tells agents to omit agent credit from pull request titles and descriptions.', enabled: true, hooks: [] },
+      { key: gitIdentityKey + '__require_history_rewrite_request', label: 'Require a request for identity rewrites',
+        detail: 'Tells agents to get the owner’s request before rewriting identity or attribution history.', enabled: true, hooks: [] },
+    ] },
     { id: 'builds', label: 'Builds', rules: [
       { key: outlineKey, label: 'Show temporary Build outline', enabled: true,
         detail: 'Outlines preview and candidate windows in orange.', hooks: [] },
@@ -125,7 +138,7 @@
   type GroupMode = (typeof modes)[number];
 
   const individualModes: Record<GroupID, GroupMode> = {
-    forester: 'Individual', 'system-instructions': 'Individual', builds: 'Individual',
+    forester: 'Individual', 'system-instructions': 'Individual', 'git-identity': 'Individual', builds: 'Individual',
   };
   let groupModes = $state({ ...individualModes });
   let rules = $state<Record<string, boolean>>({});
@@ -144,9 +157,11 @@
       ...individualModes,
       forester: foresterMode,
       'system-instructions': initial === 'system-instructions-off' ? 'Off' : 'Individual',
+      'git-identity': initial === 'git-identity-off' ? 'Off' : 'Individual',
     };
     rules = Object.fromEntries(groups.flatMap(group => group.rules.map(rule => [rule.key, rule.enabled])));
     rules[cueStopKey] = initial === 'individual' || initial === 'group-off' || initial === 'group-on';
+    if (initial === 'git-identity-off') rules[commitCreditKey] = false;
     flags = initial === 'empty' ? [] : [
       { key: 'sample_compact_view', enabled: false },
       { key: 'sample_preview', enabled: true },

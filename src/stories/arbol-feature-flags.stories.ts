@@ -5,7 +5,7 @@ const meta = {
   title: 'Native/Arbol Flags',
   component: Component,
   tags: ['autodocs'],
-  parameters: { docs: { description: { component: 'Standalone macOS flag editor with sample Forester, System Instructions, Build, and Deck Talk relay settings.' } } },
+  parameters: { docs: { description: { component: 'Standalone macOS flag editor with sample Forester, System Instructions, Git identity, Build, and Deck Talk relay settings.' } } },
 } satisfies Meta<typeof Component>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -43,3 +43,9 @@ export const SystemInstructionsOff: Story = {
   } } },
 };
 export const Unreadable: Story = { args: { initial: 'unreadable' } };
+export const GitIdentityOff: Story = {
+  args: { initial: 'git-identity-off' },
+  parameters: { docs: { description: { story:
+    'Git identity is Off. Switch back to Individual to apply the saved commit and pull request attribution settings independently.',
+  } } },
+};
