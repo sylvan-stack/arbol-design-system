@@ -24,7 +24,8 @@ export const Individual: Story = {
     + 'Eight Git switches list the Git hooks that apply them. '
     + 'Two release switches cover leftover files at a finished release and checkpoints at a stopped release. '
     + 'One publication switch covers the registered checkout and the default branch. '
-    + 'Two planning switches cover the Beat step and the requirement Origin for Mycel-enabled code.',
+    + 'Two planning switches cover the Beat step and the requirement Origin for Mycel-enabled code. '
+    + 'Four Saga switches cover eligibility, prerequisites, shared claims, and owner closure.',
   } } },
 };
 export const GroupOff: Story = {
