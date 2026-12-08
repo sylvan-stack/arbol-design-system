@@ -55,6 +55,10 @@ The tray shows **Current Trunk**, the default for new windows in the current Roo
 
 When the Build registry offers a newer runnable working App Build, the oak shows a small exclamation badge at its upper right. The tooltip and accessibility label give the Build number. The badge updates with the tray closed. **Start new version** is the first action below the information and shows the same Build number. It starts that prepared Build. The current App keeps the tray until the replacement is ready to take it. A failed handoff leaves the current App available and shows the failure in the tray.
 
+A green dot on the oak means **Recent installs**, not “restart required.” The menu lists one row per install, newest first, with the component name, installed version and local install time. Each row expires five minutes after its own install; a later install does not extend an earlier row. The dot disappears when the last row expires, even with the menu closed.
+
+**Restart needed** is a separate section and attention badge. It identifies the component and installed version, states which work a restart would interrupt, and offers a named restart action. It can coexist with the green dot and remains after install rows expire. Opening or closing the menu does not acknowledge it; it clears when that component is running the installed version. The **Component Releases** and **Restart Still Needed** variants of the Tray Menu story model these states without installing or restarting software.
+
 **Trunks** lists only compatible runnable Trunks by code name. A checkmark marks the default for new windows. The menu is disabled if the catalogue is loading or unavailable or has no eligible Trunks.
 
 Global **Option+E (⌥E)** opens or raises Elma Chat and **Option+Q (⌥Q)** opens or raises Seqoya Lab for the current Root. Arbol refreshes the catalogue before opening and shows the cause in the tray when an open fails. When macOS refuses a shortcut, the tray identifies the unavailable binding. For Willo Station, each binding is registered independently. The window header selects a Trunk for that window.

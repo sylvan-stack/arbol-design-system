@@ -1,5 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/svelte-vite';
 import Component from '../pages/NativeSurface.svelte';
+const installs = () => [
+  { name: 'Arbol Browser', version: 'Build 12', installedAt: Date.now() - 30_000 },
+  { name: 'Arbol Backend', version: 'Build 2a', installedAt: Date.now() - 4 * 60_000 },
+];
+const restarts = [{ name: 'Arbol Browser', version: 'Build 12',
+  impact: 'Restarting closes open Browser windows. Finish work in those windows first.', action: 'Restart Arbol Browser' }];
 const meta = {
   title: 'Native adapters/Tray Menu',
   component: Component,
@@ -52,3 +58,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { args: {} };
+
+// Date the fictional installs when the story opens, not when Storybook loads the module.
+export const ComponentReleases: Story = {
+  args: { trayNewBuild: '', trayRestarts: restarts },
+  loaders: [() => ({ installs: installs() })],
+  render: (args, { loaded }) => ({ Component, props: { ...args, trayInstalls: loaded.installs } }),
+};
+export const RestartStillNeeded: Story = { args: { trayNewBuild: '', trayRestarts: restarts } };
