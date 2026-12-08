@@ -24,7 +24,8 @@ export const Individual: Story = {
     + 'Cue Card reading obligations, direct edit bookings, and the CLI’s unfinished leaf requirement each have their own switch. '
     + 'Eight Git switches list the Git hooks that apply them. '
     + 'Three release switches cover leftover files at a finished release, checkpoints at a stopped release, and applying a checkpoint. '
-    + 'One publication switch covers the registered checkout and the default branch.',
+    + 'One publication switch covers the registered checkout and the default branch. '
+    + 'Two planning switches cover the Beat step and the requirement Origin for Mycel-enabled code.',
   } } },
 };
 export const GroupOff: Story = {
