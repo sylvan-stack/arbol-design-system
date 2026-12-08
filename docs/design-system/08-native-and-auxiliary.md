@@ -43,9 +43,9 @@ arbol:app/Arbol/UISwitcherHotkeys.swift
 
 ## Temporary Build frame
 
-A Build that is not the installed stable one of its component is a temporary Build: a candidate before promotion, or a Build made to try a change. It frames every window it shows with a three-point border in the temporary-Build colour, `--temporary-build`, and adds `· temporary Build <number>` to the window title. The colour is the platform's orange, `#ff9f0a` on dark themes and `#ff9500` on light ones, so the frame reads the same on every theme and is never confused with a phase, a warning or a selection.
+A Build that is not the installed stable one of its component is a temporary Build: a candidate before promotion, or a Build made to try a change. When **Builds → Show temporary Build outline** is on, its windows have a three-point border in the temporary-Build colour, `--temporary-build`. Titles that show the temporary Build number continue to show it. The colour is the platform's orange, `#ff9f0a` on dark themes and `#ff9500` on light ones, so the frame reads the same on every theme and is never confused with a phase, a warning or a selection.
 
-The frame is drawn by the native window above the rendered content. It takes no clicks, changes no layout and is not part of the renderer. The stable Build draws nothing extra, so there is no setting to switch the cue off. The story `Native adapters/Temporary Build Frame` shows both states. The Arbol Swift App implements the frame for the Elma Chat, Seqoya Lab and Willo Station windows and the Browser launch window, and Arbol Builder Manager draws the same native frame on its window. Arbol Browser has no native layer above its web content, so its shell page draws the frame, and a temporary Build insets the website by three points at the right and bottom edges so that the frame stays visible there. Its window title carries the same wording.
+The frame is drawn by the native window above the rendered content. It takes no clicks, changes no layout and is not part of the renderer. Stable windows are always unframed. The story `Native adapters/Temporary Build Frame` shows stable windows and temporary windows with the outline on and off. The Arbol Swift App implements the frame for the Elma Chat, Seqoya Lab and Willo Station windows and the Browser launch window, and Arbol Builder Manager and Arbol Flags draw the same frame on their windows. Arbol Browser has no native layer above its web content, so its shell page draws the frame, and insets the website by three points at the right and bottom edges while the outline is visible. Its window title carries the same wording.
 
 ## Arbol menu bar
 
@@ -150,9 +150,16 @@ The Dock and app switcher show **Arbol Flags** with an ivory leaf pennant on a d
 
 ![Arbol Flags application icon](../../src/assets/ArbolFlags.svg)
 
-The standalone window shows the local AppConfig profile path and one switch per flag key. New keys start off. Adding and toggling save immediately. Removal asks for confirmation because it also removes the flag's attributes. Reload reads external changes and lets the owner recover from a failed read or a conflicting edit.
+A compact custom **Arbol Flags** title sits alongside the macOS window controls. The 520-point-wide window lists flag names and switches in borderless rows. It grows to show all rows within the display’s usable height, then scrolls any remaining rows. Group names are semibold and their rules are indented. A flag’s code key appears as soon as the pointer enters its row. New Flag and Reload Profile are available from the File menu. Ordinary flags offer Remove in their context menu, followed by confirmation.
+
+The group has a three-position control with **Off**, **Individual**, and **On**. Off and On override every child. Individual uses the saved child settings. The group mode is selected manually. Off grays out the child rows while keeping their switches editable, and changing the group mode preserves the child values. The **Forester** group has independent **Run Forester** and **Publish Forester Feed** switches. It also holds the hook policies for editing, native launches, Cue Card delivery, required reading before finishing, and Kimi shell report interruption. Every built-in flag shows its effect below its name. Forester rows also show the affected hook names in monospaced text. The code key is available on hover. **Builds** contains **Show temporary Build outline** and has its own mode.
+
+**System Instructions** uses the same three-position group control. Its individual switches select the optional instructions Steady adds to the system prompt at Exchange Intake. Each instruction defaults to Off in Individual mode. Forester hook labels appear only on the Forester rows.
+
+The **Deck Talk** section has an independent **Relay Forester Feed** switch. It shows the macOS relay state even if the flag profile is unreadable. The switch is On when the relay is loaded. The row shows whether it is running, waiting to run, or unavailable, and shows the LaunchAgent label on hover. The installed editor, previews, and alternate-profile windows can all start or stop the same per-user relay. The switch becomes available when macOS reports the relay state and pauses during a change. Storybook uses sample state.
 
 <!-- sources:
 arbol:@code/tools/feature-flags/Editor.swift
 arbol:@code/tools/feature-flags/Profile.swift
+arbol:@code/tools/feature-flags/DeckTalkRelay.swift
 -->
