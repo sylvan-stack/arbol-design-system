@@ -20,10 +20,9 @@ export const Individual: Story = {
   args: { initial: 'individual' },
   parameters: { docs: { description: { story:
     'Turn off Wait for Kimi read receipts while leaving Require reading before finishing on to check immediately. '
-    + 'Unbooked and outside-Intention shell findings can be selected independently of report delivery. '
-    + 'Cue Card reading obligations, direct edit bookings, and the CLI’s unfinished leaf requirement each have their own switch. '
+    + 'Cue Card reading obligations and the CLI’s unfinished leaf requirement each have their own switch. '
     + 'Eight Git switches list the Git hooks that apply them. '
-    + 'Three release switches cover leftover files at a finished release, checkpoints at a stopped release, and applying a checkpoint. '
+    + 'Two release switches cover leftover files at a finished release and checkpoints at a stopped release. '
     + 'One publication switch covers the registered checkout and the default branch. '
     + 'Two planning switches cover the Beat step and the requirement Origin for Mycel-enabled code.',
   } } },
