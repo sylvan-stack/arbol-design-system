@@ -25,7 +25,8 @@ export const Individual: Story = {
     + 'Two release switches cover leftover files at a finished release and checkpoints at a stopped release. '
     + 'One publication switch covers the registered checkout and the default branch. '
     + 'Two planning switches cover the Beat step and the requirement Origin for Mycel-enabled code. '
-    + 'Four Saga switches cover eligibility, prerequisites, shared claims, and owner closure.',
+    + 'Four Saga switches cover eligibility, prerequisites, shared claims, and owner closure. '
+    + 'Unfinished replies and unclear blockers have individual switches for chats that opt in.',
   } } },
 };
 export const GroupOff: Story = {
