@@ -34,4 +34,10 @@ export const GroupOff: Story = {
   } } },
 };
 export const GroupOn: Story = { args: { initial: 'group-on' } };
+export const SystemInstructionsOff: Story = {
+  args: { initial: 'system-instructions-off' },
+  parameters: { docs: { description: { story:
+    'The System Instructions override is Off. Switch back to Individual to apply the saved planning and delivery settings.',
+  } } },
+};
 export const Unreadable: Story = { args: { initial: 'unreadable' } };

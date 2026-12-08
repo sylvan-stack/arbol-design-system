@@ -1,5 +1,5 @@
 <script lang="ts">
-  type Example = 'populated' | 'empty' | 'individual' | 'group-off' | 'group-on' | 'unreadable';
+  type Example = 'populated' | 'empty' | 'individual' | 'group-off' | 'group-on' | 'system-instructions-off' | 'unreadable';
   type Row = { child?: boolean; dimmed?: boolean; key?: string; detail?: string; hooks?: readonly string[] };
   let { initial = 'populated', temporaryBuild = false }: { initial?: Example; temporaryBuild?: boolean } = $props();
   const tooltipID = $props.id();
@@ -93,6 +93,14 @@
         detail: 'Asks for file and line references or document sections in research and reviews.', hooks: [] },
       { key: systemInstructionsKey + '__require_migration_rollback', label: 'Require a rollback plan for migrations', enabled: false,
         detail: 'Asks Steady agents to explain recovery before applying a schema or data migration.', hooks: [] },
+      { key: systemInstructionsKey + '__require_specified_behavior', label: 'Require specified behavior', enabled: true,
+        detail: 'Pauses planning when the requested behavior has no specification. Applies at Steady Intake, in Forester Cue Cards, and in forester instructions.', hooks: [] },
+      { key: systemInstructionsKey + '__check_owner_goal_conflicts', label: 'Pause on an Owner Goal conflict', enabled: true,
+        detail: 'Asks the owner to resolve a conflict with an active Owner Goal. Applies at Steady Intake, in Forester Cue Cards, and in forester instructions.', hooks: [] },
+      { key: systemInstructionsKey + '__limit_delivery_scope', label: 'Limit delivery to agreed work', enabled: true,
+        detail: 'Keeps delivery Beats within the agreed implementation and Build. Applies at Steady Intake, in Forester Cue Cards, and in forester instructions.', hooks: [] },
+      { key: systemInstructionsKey + '__separate_extra_work', label: 'Keep extra work out of delivery dependencies', enabled: true,
+        detail: 'Keeps extra testing, review, and qualification outside the delivery order. Applies at Steady Intake, in Forester Cue Cards, and in forester instructions.', hooks: [] },
     ] },
     { id: 'builds', label: 'Builds', rules: [
       { key: outlineKey, label: 'Show temporary Build outline', enabled: true,
@@ -118,7 +126,11 @@
   ]);
   $effect(() => {
     const foresterMode = initial === 'group-off' ? 'Off' : initial === 'group-on' ? 'On' : 'Individual';
-    groupModes = { ...individualModes, forester: foresterMode };
+    groupModes = {
+      ...individualModes,
+      forester: foresterMode,
+      'system-instructions': initial === 'system-instructions-off' ? 'Off' : 'Individual',
+    };
     rules = Object.fromEntries(groups.flatMap(group => group.rules.map(rule => [rule.key, rule.enabled])));
     rules[cueStopKey] = initial === 'individual' || initial === 'group-off' || initial === 'group-on';
     flags = initial === 'empty' ? [] : [
