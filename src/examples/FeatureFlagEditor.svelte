@@ -226,11 +226,11 @@
     ...flags.map(flag => flag.key),
   ].filter(key => selected.includes(key)));
 
-  function toggleSelection(keys: readonly string[]) {
+  function toggleSelection(key: string) {
     selecting = true;
-    selected = keys.every(key => selected.includes(key))
-      ? selected.filter(key => !keys.includes(key))
-      : [...new Set([...selected, ...keys])];
+    selected = selected.includes(key)
+      ? selected.filter(selectedKey => selectedKey !== key)
+      : [...selected, key];
   }
 
   function cancelSelection() {
@@ -289,12 +289,12 @@
   <div class="flag-line" class:child={row.child}>
   {#if selecting && row.selectable && row.key}
     <input type="checkbox" aria-label={title} checked={selected.includes(row.key)}
-      onchange={() => toggleSelection([row.key!])} />
+      onchange={() => toggleSelection(row.key!)} />
   {/if}
   <button type="button" class="flag-row" class:dimmed={row.dimmed}
     role="switch" aria-checked={enabled} aria-label={title}
     aria-describedby={row.key ? (row.detail ? descriptionID + ' ' + keyID : keyID) : undefined}
-    onclick={(event) => event.metaKey && row.selectable && row.key ? toggleSelection([row.key]) : onclick()}>
+    onclick={(event) => event.metaKey && row.selectable && row.key ? toggleSelection(row.key) : onclick()}>
     <span class="flag-label" class:detailed={row.detail}>
       <span>{title}</span>
       {#if row.detail}
@@ -323,21 +323,8 @@
   <div class="rows">
     {#if initial !== 'unreadable'}
       {#each groups as group (group.id)}
-        {@const ruleKeys = group.rules.map(rule => rule.key)}
         <div class="flag-row group">
-          {#if selecting}
-            <input type="checkbox" aria-label={group.label}
-              checked={ruleKeys.every(key => selected.includes(key))}
-              {@attach (box: HTMLInputElement) => {
-                box.indeterminate = ruleKeys.some(key => selected.includes(key))
-                  && !ruleKeys.every(key => selected.includes(key));
-              }}
-              onchange={() => toggleSelection(ruleKeys)} />
-          {/if}
-          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-          <span class="group-name" onclick={(event) => { if (event.metaKey) toggleSelection(ruleKeys); }}>
-            {group.label}
-          </span>
+          <span>{group.label}</span>
           <div class="group-mode" role="radiogroup" aria-label={group.label}>
             {#each modes as mode (mode)}
               <label class="segment">
@@ -418,7 +405,6 @@
   }
   .flag-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
   .group { cursor: default; font-weight: 600; }
-  .group-name { flex: 1; align-self: stretch; display: flex; align-items: center; }
   input[type='checkbox'] { margin: 0; accent-color: var(--accent); }
   .group-mode {
     display: flex;

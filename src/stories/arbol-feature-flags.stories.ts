@@ -96,7 +96,7 @@ export const ExternalWorkIndividual: Story = {
 export const SelectionMode: Story = {
   args: { initial: 'selection-mode' },
   parameters: { docs: { description: { story:
-    'Command-click a flag or group name to start selection mode. Git identity is fully selected and Builds shows a mixed '
-    + 'checkbox. Copy Codes copies the selected codes separated by commas. Cancel or Escape ends selection mode.',
+    'Command-click a flag to start selection mode. Each flag shows a checkbox, and group headers keep only their mode '
+    + 'control. Copy Codes copies the selected codes separated by commas. Cancel or Escape ends selection mode.',
   } } },
 };
