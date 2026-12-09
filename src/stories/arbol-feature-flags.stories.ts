@@ -5,7 +5,7 @@ const meta = {
   title: 'Native/Arbol Flags',
   component: Component,
   tags: ['autodocs'],
-  parameters: { docs: { description: { component: 'Standalone macOS flag editor with sample Forester, System Instructions, Git identity, Build, and Deck Talk relay settings.' } } },
+  parameters: { docs: { description: { component: 'Standalone macOS flag editor with sample Forester, Action Checks, Git identity, Build, and Deck Talk relay settings.' } } },
 } satisfies Meta<typeof Component>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -36,36 +36,30 @@ export const GroupOff: Story = {
   } } },
 };
 export const GroupOn: Story = { args: { initial: 'group-on' } };
-export const SystemInstructionsOff: Story = {
-  args: { initial: 'system-instructions-off' },
+export const ActionChecksOff: Story = {
+  args: { initial: 'action-checks-off' },
   parameters: { docs: { description: { story:
-    'The System Instructions override is Off. Switch back to Individual to apply the saved planning and delivery settings.',
+    'The Action Checks override is Off, so Forester runs none of the fourteen checks. '
+    + 'Switch back to Individual to apply the saved setting of each check.',
   } } },
 };
 export const Unreadable: Story = { args: { initial: 'unreadable' } };
 export const GitIdentityOff: Story = {
   args: { initial: 'git-identity-off' },
   parameters: { docs: { description: { story:
-    'Git identity is Off. Switch back to Individual to apply the saved commit and pull request attribution settings independently.',
-  } } },
-};
-export const GitIdentityCheck: Story = {
-  args: { initial: 'git-identity-check' },
-  parameters: { docs: { description: { story:
-    'Each Git identity rule has Off, Check, and On. The two agent-credit rules are set to Check, which leaves their '
-    + 'instructions out of prompts. Forester checks the commit or pull request and returns the rule when it is broken.',
+    'Git identity is Off, so Forester runs none of its four checks. Switch back to Individual to apply the saved setting of each check.',
   } } },
 };
 export const TestAuthoringIndividual: Story = {
   args: { initial: 'test-authoring-individual' },
   parameters: { docs: { description: { story:
-    'In Individual mode, the retained-test instruction is off and the two implementation test instructions are on.',
+    'In Individual mode, the retained-test check is off and the two implementation test checks are on.',
   } } },
 };
 export const TestExecutionIndividual: Story = {
   args: { initial: 'test-execution-individual' },
   parameters: { docs: { description: { story:
-    'In Individual mode, the behavioral and mid-tier scope instructions are on and the rerun approval instruction is off. '
+    'In Individual mode, the behavioral scope check is on and the mid-tier scope check is off. '
     + 'The Builds switch is off, selecting the unit-test default for arbol-builds promote.',
   } } },
 };
@@ -76,28 +70,22 @@ export const BuildLocationsIndividual: Story = {
     + 'The separate Builds setting applies to arbol-builds release and promote.',
   } } },
 };
-export const SkillsAndToolsIndividual: Story = {
-  args: { initial: 'skills-and-tools-individual' },
-  parameters: { docs: { description: { story:
-    'In Individual mode, the skill and tool-choice instructions are on and the workflow activation instruction is off.',
-  } } },
-};
 export const CorpusAuthoringIndividual: Story = {
   args: { initial: 'corpus-authoring-individual' },
   parameters: { docs: { description: { story:
-    'In Individual mode, the ingest authorization and provenance evidence instructions are on and the embedding authorization instruction is off.',
+    'In Individual mode, the ingest authorization and provenance evidence checks are on and the embedding authorization check is off.',
   } } },
 };
 export const BackgroundJobsIndividual: Story = {
   args: { initial: 'background-jobs-individual' },
   parameters: { docs: { description: { story:
-    'In Individual mode, long-job recording and single-repository Mycel scope are on and job splitting is off.',
+    'In Individual mode, the single-repository Mycel check is on and the long-job report is off.',
   } } },
 };
 export const ExternalWorkIndividual: Story = {
   args: { initial: 'external-work-individual' },
   parameters: { docs: { description: { story:
-    'In Individual mode, the PR findings queue instruction is on and the publication privacy check is off.',
+    'In Individual mode, the PR findings check is on and the publication privacy check is off.',
   } } },
 };
 export const SelectionMode: Story = {

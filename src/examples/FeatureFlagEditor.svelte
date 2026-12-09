@@ -1,34 +1,30 @@
 <script lang="ts">
   import { untrack } from 'svelte';
 
-  type Example = 'populated' | 'empty' | 'individual' | 'group-off' | 'group-on' | 'system-instructions-off'
-    | 'git-identity-off' | 'git-identity-check' | 'test-authoring-individual' | 'test-execution-individual'
-    | 'build-locations-individual'
-    | 'skills-and-tools-individual' | 'corpus-authoring-individual' | 'background-jobs-individual'
+  type Example = 'populated' | 'empty' | 'individual' | 'group-off' | 'group-on' | 'action-checks-off'
+    | 'git-identity-off' | 'test-authoring-individual' | 'test-execution-individual' | 'build-locations-individual'
+    | 'corpus-authoring-individual' | 'background-jobs-individual'
     | 'external-work-individual' | 'selection-mode' | 'unreadable';
   type Row = {
     child?: boolean; dimmed?: boolean; key?: string; detail?: string; hooks?: readonly string[]; selectable?: boolean;
   };
-  type Rule = { key: string; label: string; detail: string; hooks: readonly string[] };
   let { initial = 'populated', temporaryBuild = false }: { initial?: Example; temporaryBuild?: boolean } = $props();
   const tooltipID = $props.id();
   const modes = ['Off', 'Individual', 'On'] as const;
-  const deliveries = ['Off', 'Check', 'On'] as const;
   const cueStopKey = 'agent_policy__cue_cards__stop_on_unread';
   const outlineKey = 'arbol_builds__temporary_outline';
   const promotionTestsKey = 'arbol_builds__limit_promotion_tests';
   const confineBuildsKey = 'agent_policy__forester__confine_build_outputs';
   const relayKey = 'local.deck-talk.forester-feed';
-  const systemInstructionsKey = 'agent_policy__system_instructions';
-  const reportedBugKey = systemInstructionsKey + '__require_reported_test_bug';
-  const rerunApprovalKey = systemInstructionsKey + '__require_rerun_approval';
-  const workflowOptInKey = systemInstructionsKey + '__require_workflow_opt_in';
-  const embeddingApprovalKey = systemInstructionsKey + '__require_embedding_approval';
-  const splitJobsKey = systemInstructionsKey + '__split_long_jobs';
-  const publicationPrivacyKey = systemInstructionsKey + '__check_publication_privacy';
+  // The group keeps the key it had while its rules were sent as instructions.
+  const actionChecksKey = 'agent_policy__system_instructions';
+  const reportedBugKey = actionChecksKey + '__require_reported_test_bug';
+  const midTierScopeKey = actionChecksKey + '__require_mid_tier_scope';
+  const embeddingApprovalKey = actionChecksKey + '__require_embedding_approval';
+  const longJobOwnerKey = actionChecksKey + '__record_long_job_owner';
+  const publicationPrivacyKey = actionChecksKey + '__check_publication_privacy';
   const gitIdentityKey = 'agent_policy__git_identity';
   const commitCreditKey = gitIdentityKey + '__disallow_commit_attribution';
-  const pullRequestCreditKey = gitIdentityKey + '__disallow_pr_attribution';
   const groups = [
     { id: 'forester', label: 'Forester', rules: [
       { key: 'agent_policy__forester__run', label: 'Run Forester', enabled: true,
@@ -105,103 +101,57 @@
         detail: 'Blocks writes to the installed Arbol and Mycel Build registries in forester builds run.',
         enabled: true, hooks: [] },
       { key: 'agent_policy__forester__require_active_saga_arc', label: 'Require an active Saga and Arc',
-        detail: 'Checks Saga and Arc start conditions in forester beat take and forester beat next.', enabled: true, hooks: ['UserPromptSubmit'] },
+        detail: 'Checks Saga and Arc start conditions in forester beat take and forester beat next.', enabled: true, hooks: [] },
       { key: 'agent_policy__forester__enforce_beat_prerequisites', label: 'Respect Beat order and prerequisites',
-        detail: 'Requires finished prerequisites when forester beat take or forester beat next selects a Beat.', enabled: true, hooks: ['UserPromptSubmit'] },
+        detail: 'Requires finished prerequisites when forester beat take or forester beat next selects a Beat.', enabled: true, hooks: [] },
       { key: 'agent_policy__forester__prevent_duplicate_beat_work', label: 'Prevent duplicate work on a Beat',
-        detail: 'Checks shared ownership in forester beat take and forester beat next. The owning chat can resume.', enabled: true, hooks: ['UserPromptSubmit'] },
+        detail: 'Checks shared ownership in forester beat take and forester beat next. The owning chat can resume.', enabled: true, hooks: [] },
       { key: 'agent_policy__forester__reserve_saga_closure', label: 'Reserve Saga closure for the owner',
-        detail: 'Makes forester refresh-status stop at Ready to Close once the Saga’s Arcs are Done.', enabled: true, hooks: ['UserPromptSubmit'] },
+        detail: 'Makes forester refresh-status stop at Ready to Close once the Saga’s Arcs are Done.', enabled: true, hooks: [] },
       { key: 'agent_policy__forester__continue_unfinished_work', label: 'Continue unfinished work in opted-in chats',
         detail: 'Requests continuation after a qualifying unfinished reply in an opted-in chat. Applies at native Stop and after Pi settles.', enabled: true, hooks: ['Stop'] },
       { key: 'agent_policy__forester__clarify_unresolved_blocker', label: 'Clarify an unresolved blocker',
         detail: 'Asks about an unclear blocker in an opted-in chat. Applies at native Stop and after Pi settles.', enabled: true, hooks: ['Stop'] },
     ] },
-    { id: 'system-instructions', label: 'System Instructions', rules: [
-      { key: systemInstructionsKey + '__require_validation_summary', label: 'Require a validation summary', enabled: false,
-        detail: 'Asks Steady agents to report checks and results after changing code.', hooks: [] },
-      { key: systemInstructionsKey + '__state_assumptions', label: 'Require consequential assumptions to be stated', enabled: false,
-        detail: 'Asks Steady agents to state consequential assumptions in their final response.', hooks: [] },
-      { key: systemInstructionsKey + '__require_dependency_approval', label: 'Require approval for new dependencies', enabled: false,
-        detail: 'Requires owner approval before Steady agents add a runtime dependency.', hooks: [] },
-      { key: systemInstructionsKey + '__limit_edit_scope', label: 'Limit edits to the requested scope', enabled: false,
-        detail: 'Keeps unrelated cleanup, refactoring, and formatting out of the change.', hooks: [] },
-      { key: systemInstructionsKey + '__require_fix_evidence', label: 'Require evidence before declaring a fix', enabled: false,
-        detail: 'Asks for evidence from the affected entry point before calling a bug fixed.', hooks: [] },
-      { key: systemInstructionsKey + '__cite_sources_for_findings', label: 'Cite sources for findings', enabled: false,
-        detail: 'Asks for file and line references or document sections in research and reviews.', hooks: [] },
-      { key: systemInstructionsKey + '__require_migration_rollback', label: 'Require a rollback plan for migrations', enabled: false,
-        detail: 'Asks Steady agents to explain recovery before applying a schema or data migration.', hooks: [] },
-      { key: systemInstructionsKey + '__require_specified_behavior', label: 'Require specified behavior', enabled: true,
-        detail: 'Pauses planning when the requested behavior has no specification. Applies at Steady Intake, in Forester Cue Cards, and in forester instructions.', hooks: [] },
-      { key: systemInstructionsKey + '__check_owner_goal_conflicts', label: 'Pause on an Owner Goal conflict', enabled: true,
-        detail: 'Asks the owner to resolve a conflict with an active Owner Goal. Applies at Steady Intake, in Forester Cue Cards, and in forester instructions.', hooks: [] },
-      { key: systemInstructionsKey + '__limit_delivery_scope', label: 'Limit delivery to agreed work', enabled: true,
-        detail: 'Keeps delivery Beats within the agreed implementation and Build. Applies at Steady Intake, in Forester Cue Cards, and in forester instructions.', hooks: [] },
-      { key: systemInstructionsKey + '__separate_extra_work', label: 'Keep extra work out of delivery dependencies', enabled: true,
-        detail: 'Keeps extra testing, review, and qualification outside the delivery order. Applies at Steady Intake, in Forester Cue Cards, and in forester instructions.', hooks: [] },
-      { key: systemInstructionsKey + '__require_delegation_request', label: 'Require authorization to delegate', enabled: true,
-        detail: 'Adds the delegation authorization instruction at Steady Intake and in Forester-managed native prompts.', hooks: [] },
+    { id: 'action-checks', label: 'Action Checks', rules: [
+      { key: actionChecksKey + '__require_delegation_request', label: 'Require authorization to delegate', enabled: true,
+        detail: 'Refuses the first sub-agent start of a chat when the owner’s recent prompts do not ask for delegation.', hooks: ['PreToolUse'] },
       { key: reportedBugKey, label: 'Require an owner-reported bug for retained tests', enabled: true,
-        detail: 'Requires a specific bug the owner found and reported before keeping a regression test.', hooks: [] },
-      { key: systemInstructionsKey + '__limit_unit_diagnostics', label: 'Limit diagnostics to focused temporary unit tests', enabled: true,
-        detail: 'Keeps unit diagnostics focused on the implementation issue and discards temporary source.', hooks: [] },
-      { key: systemInstructionsKey + '__exclude_integration_and_mocks', label: 'Exclude integration tests and mocks', enabled: true,
-        detail: 'Keeps integration tests and mocks outside implementation Beats.', hooks: [] },
-      { key: systemInstructionsKey + '__require_verification_scope', label: 'Require scope for behavioral verification', enabled: true,
-        detail: 'At Steady Intake, asks for explicit scope before behavioral verification outside the promotion unit selection.', hooks: [] },
-      { key: systemInstructionsKey + '__require_mid_tier_scope', label: 'Require scope for mid-tier tests', enabled: true,
-        detail: 'At Steady Intake, requires an explicit mid-tier request even when other verification is in scope.', hooks: [] },
-      { key: rerunApprovalKey, label: 'Require fresh approval for applicable reruns', enabled: true,
-        detail: 'At Steady Intake, requires fresh approval for reruns when the component requires per-run consent.', hooks: [] },
-      { key: systemInstructionsKey + '__require_applicable_runbooks', label: 'Require applicable skills and runbooks', enabled: true,
-        detail: 'Requires consulting the applicable skill or runbook at Steady Intake and in Forester guidance.', hooks: [] },
-      { key: systemInstructionsKey + '__require_prescribed_tool', label: 'Require the prescribed tool', enabled: true,
-        detail: 'Applies the local tool-choice rule, including the Cloudflare CLI and Wrangler exception.', hooks: [] },
-      { key: workflowOptInKey, label: 'Require explicit workflow activation', enabled: true,
-        detail: 'Requires an explicit request for opt-in workflows such as Nex Colab and session-wide learn mode.', hooks: [] },
-      { key: systemInstructionsKey + '__require_corpus_placement', label: 'Require corpus placement and authoring rules', enabled: true,
-        detail: 'Places authored documents in the resolved corpus and follows its authoring conventions.', hooks: [] },
-      { key: systemInstructionsKey + '__exclude_runtime_output', label: 'Keep runtime output outside the corpus', enabled: true,
-        detail: 'Keeps temporary output, packages, caches, and raw runtime evidence outside authored corpus files.', hooks: [] },
-      { key: systemInstructionsKey + '__require_valid_source_refs', label: 'Require valid Source Refs', enabled: true,
-        detail: 'Requires supported Source Refs that resolve to the sources of authored claims.', hooks: [] },
-      { key: systemInstructionsKey + '__require_ingest_approval', label: 'Require ingest authorization', enabled: true,
-        detail: 'Requires the owner’s approval for the repository and scope of a Mycel ingest.', hooks: [] },
+        detail: 'At the first write to test source in a chat, answers that a retained regression test needs a bug the owner reported.', hooks: ['PreToolUse'] },
+      { key: actionChecksKey + '__limit_unit_diagnostics', label: 'Limit diagnostics to focused temporary unit tests', enabled: true,
+        detail: 'At the first write to test source in a chat, answers that diagnostic unit tests stay focused and temporary.', hooks: ['PreToolUse'] },
+      { key: actionChecksKey + '__exclude_integration_and_mocks', label: 'Exclude integration tests and mocks', enabled: true,
+        detail: 'At the first write to test source in a chat, answers that integration tests and mocks stay outside implementation Beats.', hooks: ['PreToolUse'] },
+      { key: actionChecksKey + '__require_verification_scope', label: 'Require scope for behavioral verification', enabled: true,
+        detail: 'Refuses the first test run of a chat outside the top tier when the owner’s recent prompts do not ask for tests.', hooks: ['PreToolUse'] },
+      { key: midTierScopeKey, label: 'Require scope for mid-tier tests', enabled: true,
+        detail: 'Refuses the first mid-tier test run of a chat when the owner’s recent prompts do not name that tier.', hooks: ['PreToolUse'] },
+      { key: actionChecksKey + '__require_ingest_approval', label: 'Require ingest authorization', enabled: true,
+        detail: 'Refuses the first mycel ingest of a chat when the owner’s recent prompts do not ask for an ingest.', hooks: ['PreToolUse'] },
       { key: embeddingApprovalKey, label: 'Require embedding authorization', enabled: true,
-        detail: 'Requires the owner’s approval for the Mycel embedding pass separately from ingest.', hooks: [] },
-      { key: systemInstructionsKey + '__require_pin_evidence', label: 'Require evidence for provenance pin changes', enabled: true,
-        detail: 'Requires conformance evidence before changing provenance pins or confirming claims.', hooks: [] },
-      { key: splitJobsKey, label: 'Split long jobs where supported', enabled: true,
-        detail: 'Asks agents to split work that may run past five minutes into the smallest practical steps.', hooks: [] },
-      { key: systemInstructionsKey + '__record_long_job_owner', label: 'Record long jobs with their owner', enabled: true,
-        detail: 'Asks agents to record long jobs with their Beat ID or the Outside Sagas prefix, including indivisible jobs.', hooks: [] },
-      { key: systemInstructionsKey + '__limit_jobs_to_one_repo', label: 'Limit Mycel jobs to one repository', enabled: true,
-        detail: 'Scopes each Mycel ingest or embedding invocation to one repository, regardless of duration.', hooks: [] },
-      { key: systemInstructionsKey + '__sync_design_system', label: 'Synchronize Arbol UI changes', enabled: true,
-        detail: 'Asks agents to update the Arbol design-system reference with observable UI changes.', hooks: [] },
+        detail: 'Refuses the first mycel embed or ingest --embed of a chat when the owner’s recent prompts do not ask for embedding.', hooks: ['PreToolUse'] },
+      { key: actionChecksKey + '__require_pin_evidence', label: 'Require evidence for provenance pin changes', enabled: true,
+        detail: 'Refuses the first mycel confirm or mycel justify of a chat and asks for recorded conformance evidence.', hooks: ['PreToolUse'] },
+      { key: longJobOwnerKey, label: 'Record long jobs with their owner', enabled: true,
+        detail: 'Reports a shell command that ran past five minutes without bgjob once it ends.', hooks: ['PostToolUse'] },
+      { key: actionChecksKey + '__limit_jobs_to_one_repo', label: 'Limit Mycel jobs to one repository', enabled: true,
+        detail: 'Refuses mycel ingest and mycel embed with --all, without --repo, or with several repositories.', hooks: ['PreToolUse'] },
+      { key: actionChecksKey + '__sync_design_system', label: 'Synchronize Arbol UI changes', enabled: true,
+        detail: 'Refuses the first commit of a chat that changes UI sources in a repository whose AGENTS.md names arbol-design-system.', hooks: ['PreToolUse'] },
       { key: publicationPrivacyKey, label: 'Check privacy before publication', enabled: true,
-        detail: 'Asks agents to check material for credentials and private data before an authorized publication.', hooks: [] },
-      { key: systemInstructionsKey + '__redact_production_logs', label: 'Redact production log reports', enabled: true,
-        detail: 'Asks agents to redact guest and personal details from production log evidence in reports.', hooks: [] },
-      { key: systemInstructionsKey + '__queue_pr_findings', label: 'Queue PR findings for human posting', enabled: true,
-        detail: 'Keeps pull request findings in the review queue for the human reviewer to post.', hooks: [] },
-      { key: systemInstructionsKey + '__pause_at_application_review', label: 'Stop at application review', enabled: true,
-        detail: 'Stops job applications at the final review screen for the owner.', hooks: [] },
+        detail: 'Refuses a git push once when its unpublished commits hold credential patterns or files that usually hold secrets.', hooks: ['PreToolUse'] },
+      { key: actionChecksKey + '__queue_pr_findings', label: 'Queue PR findings for human posting', enabled: true,
+        detail: 'Refuses the first pull request review or comment of a chat when the owner’s recent prompts do not ask to post it.', hooks: ['PreToolUse'] },
     ] },
     { id: 'git-identity', label: 'Git identity', rules: [
-      { key: gitIdentityKey + '__require_owner_identity', label: 'Require the configured Git identity',
-        detail: 'On tells agents to use the configured author and committer identity. Check refuses a commit that carries another one.',
-        enabled: true, hooks: ['PreToolUse', 'commit-msg'] },
-      { key: commitCreditKey, label: 'Exclude agent credit from commits',
-        detail: 'On tells agents to omit agent credit from commit messages and trailers. Check refuses a commit message that has it.',
-        enabled: true, hooks: ['PreToolUse', 'commit-msg'] },
-      { key: pullRequestCreditKey, label: 'Exclude agent credit from pull requests',
-        detail: 'On tells agents to omit agent credit from pull request titles and descriptions. Check refuses a pull request that has it.',
-        enabled: true, hooks: ['PreToolUse'] },
-      { key: gitIdentityKey + '__require_history_rewrite_request', label: 'Require a request for identity rewrites',
-        detail: 'On tells agents to get the owner’s request before rewriting identity or attribution history. Check refuses the first rewrite of a chat.',
-        enabled: true, hooks: ['PreToolUse'] },
+      { key: gitIdentityKey + '__require_owner_identity', label: 'Require the configured Git identity', enabled: true,
+        detail: 'Refuses a commit whose author or committer differs from the configured Git identity.', hooks: ['PreToolUse', 'commit-msg'] },
+      { key: commitCreditKey, label: 'Exclude agent credit from commits', enabled: true,
+        detail: 'Refuses a commit message or trailer that credits an agent or a tool.', hooks: ['PreToolUse', 'commit-msg'] },
+      { key: gitIdentityKey + '__disallow_pr_attribution', label: 'Exclude agent credit from pull requests', enabled: true,
+        detail: 'Refuses a pull request title or description with agent credit or a session link.', hooks: ['PreToolUse'] },
+      { key: gitIdentityKey + '__require_history_rewrite_request', label: 'Require a request for identity rewrites', enabled: true,
+        detail: 'Refuses the first command of a chat that rewrites identity or attribution in existing history.', hooks: ['PreToolUse'] },
     ] },
     { id: 'builds', label: 'Builds', rules: [
       { key: outlineKey, label: 'Show temporary Build outline', enabled: true,
@@ -214,15 +164,12 @@
   ] as const;
   type GroupID = (typeof groups)[number]['id'];
   type GroupMode = (typeof modes)[number];
-  type Delivery = (typeof deliveries)[number];
 
   const individualModes: Record<GroupID, GroupMode> = {
-    forester: 'Individual', 'system-instructions': 'Individual', 'git-identity': 'Individual', builds: 'Individual',
+    forester: 'Individual', 'action-checks': 'Individual', 'git-identity': 'Individual', builds: 'Individual',
   };
   let groupModes = $state({ ...individualModes });
   let rules = $state<Record<string, boolean>>({});
-  // The saved choice between Check and On. A rule keeps it while it is Off.
-  let checks = $state<Record<string, boolean>>({});
   let relayEnabled = $state(false);
   let relayDetail = $derived('Forwards Forester Feed posts to the Stream Deck. '
     + (relayEnabled ? 'The relay is running.' : 'Paused in macOS.'));
@@ -263,37 +210,25 @@
     navigator.clipboard?.writeText(selectedKeys.join(',')).catch(() => {});
   }
 
-  function deliveryOf(key: string): Delivery {
-    if (!rules[key]) return 'Off';
-    return checks[key] ? 'Check' : 'On';
-  }
-
-  function setDelivery(key: string, delivery: Delivery) {
-    rules[key] = delivery !== 'Off';
-    if (delivery !== 'Off') checks[key] = delivery === 'Check';
-  }
-
   function reset(example: Example) {
     const foresterMode = example === 'group-off' ? 'Off' : example === 'group-on' ? 'On' : 'Individual';
     groupModes = {
       ...individualModes,
       forester: foresterMode,
-      'system-instructions': example === 'system-instructions-off' ? 'Off' : 'Individual',
+      'action-checks': example === 'action-checks-off' ? 'Off' : 'Individual',
       'git-identity': example === 'git-identity-off' ? 'Off' : 'Individual',
     };
     rules = Object.fromEntries(groups.flatMap(group => group.rules.map(rule => [rule.key, rule.enabled])));
     rules[cueStopKey] = example === 'individual' || example === 'group-off' || example === 'group-on';
     if (example === 'git-identity-off') rules[commitCreditKey] = false;
-    checks = example === 'git-identity-check' ? { [commitCreditKey]: true, [pullRequestCreditKey]: true } : {};
     if (example === 'test-authoring-individual') rules[reportedBugKey] = false;
     if (example === 'test-execution-individual') {
-      rules[rerunApprovalKey] = false;
+      rules[midTierScopeKey] = false;
       rules[promotionTestsKey] = false;
     }
     if (example === 'build-locations-individual') rules[confineBuildsKey] = false;
-    if (example === 'skills-and-tools-individual') rules[workflowOptInKey] = false;
     if (example === 'corpus-authoring-individual') rules[embeddingApprovalKey] = false;
-    if (example === 'background-jobs-individual') rules[splitJobsKey] = false;
+    if (example === 'background-jobs-individual') rules[longJobOwnerKey] = false;
     if (example === 'external-work-individual') rules[publicationPrivacyKey] = false;
     flags = example === 'empty' ? [] : [
       { key: 'sample_compact_view', enabled: false },
@@ -340,38 +275,6 @@
   </div>
 {/snippet}
 
-{#snippet deliveryRow(rule: Rule, dimmed: boolean)}
-  {@const descriptionID = tooltipID + '-description-' + rule.key}
-  {@const keyID = tooltipID + '-' + rule.key}
-  <div class="flag-line child">
-    {#if selecting}
-      <input type="checkbox" aria-label={rule.label} checked={selected.includes(rule.key)}
-        onchange={() => toggleSelection(rule.key)} />
-    {/if}
-    <div class="flag-row delivery" class:dimmed>
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <span class="flag-label detailed" onclick={(event) => { if (event.metaKey) toggleSelection(rule.key); }}>
-        <span>{rule.label}</span>
-        <span id={descriptionID} class="flag-description">
-          {rule.detail}
-          <span class="flag-hooks">{rule.hooks.join(' · ')}</span>
-        </span>
-      </span>
-      <div class="group-mode" role="radiogroup" aria-label={rule.label}
-        aria-describedby={descriptionID + ' ' + keyID}>
-        {#each deliveries as delivery (delivery)}
-          <label class="segment">
-            <input type="radio" name={tooltipID + '-' + rule.key} value={delivery}
-              checked={deliveryOf(rule.key) === delivery} onchange={() => setDelivery(rule.key, delivery)} />
-            <span>{delivery}</span>
-          </label>
-        {/each}
-      </div>
-      <span id={keyID} class="tooltip-text flag-key" role="tooltip">{rule.key}</span>
-    </div>
-  </div>
-{/snippet}
-
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <section class="flags-window" class:outlined
   onkeydown={(event) => { if (selecting && event.key === 'Escape') cancelSelection(); }}>
@@ -397,14 +300,10 @@
           </div>
         </div>
         {#each group.rules as rule (rule.key)}
-          {#if group.id === 'git-identity'}
-            {@render deliveryRow(rule, groupModes[group.id] === 'Off')}
-          {:else}
-            {@render flagRow(rule.label, rules[rule.key], () => rules[rule.key] = !rules[rule.key], {
-              child: true, dimmed: groupModes[group.id] === 'Off', key: rule.key, detail: rule.detail, hooks: rule.hooks,
-              selectable: true,
-            })}
-          {/if}
+          {@render flagRow(rule.label, rules[rule.key], () => rules[rule.key] = !rules[rule.key], {
+            child: true, dimmed: groupModes[group.id] === 'Off', key: rule.key, detail: rule.detail, hooks: rule.hooks,
+            selectable: true,
+          })}
         {/each}
       {/each}
     {/if}
@@ -485,10 +384,6 @@
   .segment span { display: block; padding: 2px 9px; border-radius: 4px; }
   .segment input:checked + span { background: var(--canvas); box-shadow: 0 1px 3px #0002; }
   .segment input:focus-visible + span { outline: 2px solid var(--accent); }
-  .delivery { cursor: default; }
-  .delivery .flag-label { flex: 1; }
-  .delivery .group-mode { flex: none; }
-  .dimmed .group-mode { opacity: 0.6; }
   .child { padding-inline-start: 17px; }
   .flag-label { display: grid; gap: 3px; }
   .flag-label.detailed { padding-block: 5px; }
@@ -531,8 +426,7 @@
   }
   .flag-hooks { display: block; margin-block-start: 3px; font: 10px/13px monospace; }
   .flag-row:hover .flag-key,
-  .rows:not(:has([role='switch']:hover)) .flag-row:focus-visible .flag-key,
-  .rows:not(:has([role='switch']:hover)) .delivery:has(input:focus-visible) .flag-key { display: block; }
+  .rows:not(:has([role='switch']:hover)) .flag-row:focus-visible .flag-key { display: block; }
   [role="alert"] { margin: 8px 20px; }
   .selection-bar {
     display: flex;
