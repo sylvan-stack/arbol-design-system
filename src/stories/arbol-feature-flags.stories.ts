@@ -75,3 +75,9 @@ export const SkillsAndToolsIndividual: Story = {
     'In Individual mode, the skill and tool-choice instructions are on and the workflow activation instruction is off.',
   } } },
 };
+export const CorpusAuthoringIndividual: Story = {
+  args: { initial: 'corpus-authoring-individual' },
+  parameters: { docs: { description: { story:
+    'In Individual mode, the ingest authorization and provenance evidence instructions are on and the embedding authorization instruction is off.',
+  } } },
+};

@@ -1,7 +1,7 @@
 <script lang="ts">
   type Example = 'populated' | 'empty' | 'individual' | 'group-off' | 'group-on' | 'system-instructions-off'
     | 'git-identity-off' | 'test-authoring-individual' | 'test-execution-individual' | 'build-locations-individual'
-    | 'skills-and-tools-individual' | 'unreadable';
+    | 'skills-and-tools-individual' | 'corpus-authoring-individual' | 'unreadable';
   type Row = { child?: boolean; dimmed?: boolean; key?: string; detail?: string; hooks?: readonly string[] };
   let { initial = 'populated', temporaryBuild = false }: { initial?: Example; temporaryBuild?: boolean } = $props();
   const tooltipID = $props.id();
@@ -15,6 +15,7 @@
   const reportedBugKey = systemInstructionsKey + '__require_reported_test_bug';
   const rerunApprovalKey = systemInstructionsKey + '__require_rerun_approval';
   const workflowOptInKey = systemInstructionsKey + '__require_workflow_opt_in';
+  const embeddingApprovalKey = systemInstructionsKey + '__require_embedding_approval';
   const gitIdentityKey = 'agent_policy__git_identity';
   const commitCreditKey = gitIdentityKey + '__disallow_commit_attribution';
   const groups = [
@@ -148,6 +149,18 @@
         detail: 'Applies the local tool-choice rule, including the Cloudflare CLI and Wrangler exception.', hooks: [] },
       { key: workflowOptInKey, label: 'Require explicit workflow activation', enabled: true,
         detail: 'Requires an explicit request for opt-in workflows such as Nex Colab and session-wide learn mode.', hooks: [] },
+      { key: systemInstructionsKey + '__require_corpus_placement', label: 'Require corpus placement and authoring rules', enabled: true,
+        detail: 'Places authored documents in the resolved corpus and follows its authoring conventions.', hooks: [] },
+      { key: systemInstructionsKey + '__exclude_runtime_output', label: 'Keep runtime output outside the corpus', enabled: true,
+        detail: 'Keeps temporary output, packages, caches, and raw runtime evidence outside authored corpus files.', hooks: [] },
+      { key: systemInstructionsKey + '__require_valid_source_refs', label: 'Require valid Source Refs', enabled: true,
+        detail: 'Requires supported Source Refs that resolve to the sources of authored claims.', hooks: [] },
+      { key: systemInstructionsKey + '__require_ingest_approval', label: 'Require ingest authorization', enabled: true,
+        detail: 'Requires the owner’s approval for the repository and scope of a Mycel ingest.', hooks: [] },
+      { key: embeddingApprovalKey, label: 'Require embedding authorization', enabled: true,
+        detail: 'Requires the owner’s approval for the Mycel embedding pass separately from ingest.', hooks: [] },
+      { key: systemInstructionsKey + '__require_pin_evidence', label: 'Require evidence for provenance pin changes', enabled: true,
+        detail: 'Requires conformance evidence before changing provenance pins or confirming claims.', hooks: [] },
     ] },
     { id: 'git-identity', label: 'Git identity', rules: [
       { key: gitIdentityKey + '__require_owner_identity', label: 'Require the configured Git identity',
@@ -203,6 +216,7 @@
     }
     if (initial === 'build-locations-individual') rules[confineBuildsKey] = false;
     if (initial === 'skills-and-tools-individual') rules[workflowOptInKey] = false;
+    if (initial === 'corpus-authoring-individual') rules[embeddingApprovalKey] = false;
     flags = initial === 'empty' ? [] : [
       { key: 'sample_compact_view', enabled: false },
       { key: 'sample_preview', enabled: true },
