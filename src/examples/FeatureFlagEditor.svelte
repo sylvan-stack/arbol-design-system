@@ -1,6 +1,6 @@
 <script lang="ts">
   type Example = 'populated' | 'empty' | 'individual' | 'group-off' | 'group-on' | 'system-instructions-off'
-    | 'git-identity-off' | 'test-authoring-individual' | 'test-execution-individual' | 'unreadable';
+    | 'git-identity-off' | 'test-authoring-individual' | 'test-execution-individual' | 'build-locations-individual' | 'unreadable';
   type Row = { child?: boolean; dimmed?: boolean; key?: string; detail?: string; hooks?: readonly string[] };
   let { initial = 'populated', temporaryBuild = false }: { initial?: Example; temporaryBuild?: boolean } = $props();
   const tooltipID = $props.id();
@@ -8,6 +8,7 @@
   const cueStopKey = 'agent_policy__cue_cards__stop_on_unread';
   const outlineKey = 'arbol_builds__temporary_outline';
   const promotionTestsKey = 'arbol_builds__limit_promotion_tests';
+  const confineBuildsKey = 'agent_policy__forester__confine_build_outputs';
   const relayKey = 'local.deck-talk.forester-feed';
   const systemInstructionsKey = 'agent_policy__system_instructions';
   const reportedBugKey = systemInstructionsKey + '__require_reported_test_bug';
@@ -83,6 +84,12 @@
       { key: 'agent_policy__forester__show_build_output_reminder', label: 'Show build output reminder',
         detail: 'Reminds the agent once per session where to put temporary builds and when they are cleaned up.',
         enabled: true, hooks: ['PreToolUse'] },
+      { key: confineBuildsKey, label: 'Confine temporary output to the allocated workspace',
+        detail: 'Limits writes within the temporary Build root to the allocated run in forester builds run.',
+        enabled: true, hooks: [] },
+      { key: 'agent_policy__forester__protect_installed_builds', label: 'Protect installed registries during temporary Builds',
+        detail: 'Blocks writes to the installed Arbol and Mycel Build registries in forester builds run.',
+        enabled: true, hooks: [] },
       { key: 'agent_policy__forester__require_active_saga_arc', label: 'Require an active Saga and Arc',
         detail: 'Checks Saga and Arc start conditions in forester beat take and forester beat next.', enabled: true, hooks: ['UserPromptSubmit'] },
       { key: 'agent_policy__forester__enforce_beat_prerequisites', label: 'Respect Beat order and prerequisites',
@@ -149,6 +156,8 @@
         detail: 'Outlines preview and candidate windows in orange.', hooks: [] },
       { key: promotionTestsKey, label: 'Keep stable promotion test-free by default', enabled: true,
         detail: 'Sets the default for arbol-builds promote. Off selects the candidate’s unit tests.', hooks: [] },
+      { key: 'arbol_builds__require_stable_install_paths', label: 'Require stable installation locations', enabled: true,
+        detail: 'Requires physical destinations in arbol-builds release and promote. Off allows supported aliases within the same managed area.', hooks: [] },
     ] },
   ] as const;
   type GroupID = (typeof groups)[number]['id'];
@@ -184,6 +193,7 @@
       rules[rerunApprovalKey] = false;
       rules[promotionTestsKey] = false;
     }
+    if (initial === 'build-locations-individual') rules[confineBuildsKey] = false;
     flags = initial === 'empty' ? [] : [
       { key: 'sample_compact_view', enabled: false },
       { key: 'sample_preview', enabled: true },

@@ -62,3 +62,10 @@ export const TestExecutionIndividual: Story = {
     + 'The Builds switch is off, selecting the unit-test default for arbol-builds promote.',
   } } },
 };
+export const BuildLocationsIndividual: Story = {
+  args: { initial: 'build-locations-individual' },
+  parameters: { docs: { description: { story:
+    'In Individual mode, the Forester runner’s workspace restriction is off and its installed-registry protection is on. '
+    + 'The separate Builds setting applies to arbol-builds release and promote.',
+  } } },
+};
