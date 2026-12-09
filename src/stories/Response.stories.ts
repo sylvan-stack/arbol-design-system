@@ -25,11 +25,9 @@ export const Default: Story = { args: {
       state: 'Complete', input: { command: 'cd fictional && cat README.md | head -20' } } },
     ...ELMA_RESPONSE_FIXTURE,
   ],
-  foresterHooks: { 'session-start': 1, 'user-prompt-submit': 1, 'pre-tool-use': 3, 'post-tool-use': 3 },
-  intakeFindings: { glossaryTerms: ['Cue Card', 'Operational Artifact'], operationalArtifacts: ['Working in Sagas'] },
   inferenceEndedAt: '2026-10-27T09:30:11Z',
 } };
-export const Streaming: Story = { args: { streaming: true, phaseBackgrounds: true, intakeFindings: { glossaryTerms: [] } } };
+export const Streaming: Story = { args: { streaming: true, phaseBackgrounds: true } };
 export const UnknownFailure: Story = { args: { statusLabel:'Failed', error:{code:'__proto__',message:'A fictional future failure.'} } };
 export const Beacon: Story = { args: { showBeacon:true } };
 

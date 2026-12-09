@@ -17,9 +17,7 @@
       start: 'Reading the request and gathering the relevant chat context.',
       finish: 'The request is a design review for Markdown export.',
       work: { contextSources: ['Pinned message'], classification: 'Design review' },
-      commands: [{ kind: 'subprocess', command: '/demo/bin/forester',
-        arguments: ['cues', 'prepare', '--overflow-file', '/demo/exchange/cues.md', '--exchange-json'],
-        workingDirectory, input: { message: prompt, earlierMessages: [] } }],
+      commands: [],
     },
     {
       id: 'planning', label: 'Planning',
