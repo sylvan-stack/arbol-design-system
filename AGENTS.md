@@ -36,6 +36,7 @@ An agent working only in an application repository will not automatically read t
 
 Follow [TESTS.md](TESTS.md), [MID_TIER.md](MID_TIER.md), the linked inventory and
 the owner's [Test Strategy](/Users/msix/Artifacts/mycel/operations/test-strategy.md).
+For test authoring, read the current Arbol guidance with `forester instructions test-authoring`.
 **All test work belongs to a separate task explicitly requested by the owner.**
 There is no top-tier exception during implementation. Write and polish code
 first; only the owner decides when it is ready for tests and requests that work.

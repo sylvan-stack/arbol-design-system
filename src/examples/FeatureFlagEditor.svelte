@@ -1,6 +1,6 @@
 <script lang="ts">
   type Example = 'populated' | 'empty' | 'individual' | 'group-off' | 'group-on' | 'system-instructions-off'
-    | 'git-identity-off' | 'unreadable';
+    | 'git-identity-off' | 'test-authoring-individual' | 'unreadable';
   type Row = { child?: boolean; dimmed?: boolean; key?: string; detail?: string; hooks?: readonly string[] };
   let { initial = 'populated', temporaryBuild = false }: { initial?: Example; temporaryBuild?: boolean } = $props();
   const tooltipID = $props.id();
@@ -9,6 +9,7 @@
   const outlineKey = 'arbol_builds__temporary_outline';
   const relayKey = 'local.deck-talk.forester-feed';
   const systemInstructionsKey = 'agent_policy__system_instructions';
+  const reportedBugKey = systemInstructionsKey + '__require_reported_test_bug';
   const gitIdentityKey = 'agent_policy__git_identity';
   const commitCreditKey = gitIdentityKey + '__disallow_commit_attribution';
   const groups = [
@@ -118,6 +119,12 @@
         detail: 'Keeps extra testing, review, and qualification outside the delivery order. Applies at Steady Intake, in Forester Cue Cards, and in forester instructions.', hooks: [] },
       { key: systemInstructionsKey + '__require_delegation_request', label: 'Require authorization to delegate', enabled: true,
         detail: 'Adds the delegation authorization instruction at Steady Intake and in Forester-managed native prompts.', hooks: [] },
+      { key: reportedBugKey, label: 'Require an owner-reported bug for retained tests', enabled: true,
+        detail: 'Requires a specific bug the owner found and reported before keeping a regression test.', hooks: [] },
+      { key: systemInstructionsKey + '__limit_unit_diagnostics', label: 'Limit diagnostics to focused temporary unit tests', enabled: true,
+        detail: 'Keeps unit diagnostics focused on the implementation issue and discards temporary source.', hooks: [] },
+      { key: systemInstructionsKey + '__exclude_integration_and_mocks', label: 'Exclude integration tests and mocks', enabled: true,
+        detail: 'Keeps integration tests and mocks outside implementation Beats.', hooks: [] },
     ] },
     { id: 'git-identity', label: 'Git identity', rules: [
       { key: gitIdentityKey + '__require_owner_identity', label: 'Require the configured Git identity',
@@ -162,6 +169,7 @@
     rules = Object.fromEntries(groups.flatMap(group => group.rules.map(rule => [rule.key, rule.enabled])));
     rules[cueStopKey] = initial === 'individual' || initial === 'group-off' || initial === 'group-on';
     if (initial === 'git-identity-off') rules[commitCreditKey] = false;
+    if (initial === 'test-authoring-individual') rules[reportedBugKey] = false;
     flags = initial === 'empty' ? [] : [
       { key: 'sample_compact_view', enabled: false },
       { key: 'sample_preview', enabled: true },

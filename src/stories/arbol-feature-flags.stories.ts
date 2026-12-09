@@ -49,3 +49,9 @@ export const GitIdentityOff: Story = {
     'Git identity is Off. Switch back to Individual to apply the saved commit and pull request attribution settings independently.',
   } } },
 };
+export const TestAuthoringIndividual: Story = {
+  args: { initial: 'test-authoring-individual' },
+  parameters: { docs: { description: { story:
+    'In Individual mode, the retained-test instruction is off and the two implementation test instructions are on.',
+  } } },
+};
