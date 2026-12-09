@@ -70,10 +70,6 @@ arbol-design-system:@code/src/stories/browser-window.stories.ts
 arbol-design-system:@code/src/stories/arbol-browser.stories.ts
 -->
 
-## Native tray component releases
-
-Supply **Just installed** with original install timestamps; its green cue lasts five minutes per event. Supply **Restart needed** separately from the native projection of proven old running instances. Do not infer it from install history or candidate Builds. Each row carries the component and instance, running and stable Builds, reason, impact and whether activation is supported. Preserve known attention but disable activation when status is unavailable. Revalidate the specific target before activation; confirmation must not restart sibling instances. `Native adapters/Tray Menu` models expiry and confirmation locally. Only the native adapter executes the restart.
-
 ## Boundaries to implement in an application
 
 The catalog demonstrates visual composition and local interactions. It does not provide backend persistence, authentication, provider catalogs, file uploads, source synchronization, cross-window request resolution, durable draft storage, actual Git operations or production permission enforcement. Notification tests and tool actions are local previews. Avoid wiring a production side effect directly to a Storybook fixture callback.

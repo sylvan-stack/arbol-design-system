@@ -7,15 +7,10 @@
   const tooltipID = $props.id();
   const modes = ['Off', 'Individual', 'On'] as const;
   const outlineKey = 'arbol_builds__temporary_outline';
-  const promotionTestsKey = 'arbol_builds__limit_promotion_tests';
   const groups = [
     { id: 'builds', label: 'Builds', rules: [
-      { key: outlineKey, label: 'Show temporary Build outline', enabled: true,
-        detail: 'Outlines preview and candidate windows in orange.' },
-      { key: promotionTestsKey, label: 'Keep stable promotion test-free by default', enabled: true,
-        detail: 'Sets the default for arbol-builds promote. Off selects the candidate’s unit tests.' },
-      { key: 'arbol_builds__require_stable_install_paths', label: 'Require stable installation locations', enabled: true,
-        detail: 'Requires physical destinations in arbol-builds release and promote. Off allows supported aliases within the same managed area.' },
+      { key: outlineKey, label: 'Show Candidate outline', enabled: true,
+        detail: 'Outlines Candidate windows in orange.' },
     ] },
   ] as const;
   type GroupID = (typeof groups)[number]['id'];
@@ -63,13 +58,13 @@
   function reset(example: Example) {
     groupModes = { builds: example === 'group-off' ? 'Off' : example === 'group-on' ? 'On' : 'Individual' };
     rules = Object.fromEntries(groups.flatMap(group => group.rules.map(rule => [rule.key, rule.enabled])));
-    if (['individual', 'group-off', 'group-on'].includes(example)) rules[promotionTestsKey] = false;
+    if (['individual', 'group-off', 'group-on'].includes(example)) rules[outlineKey] = false;
     flags = example === 'empty' ? [] : [
       { key: 'sample_compact_view', enabled: false },
       { key: 'sample_preview', enabled: true },
     ];
     selecting = example === 'selection-mode';
-    selected = selecting ? [promotionTestsKey, 'sample_preview'] : [];
+    selected = selecting ? [outlineKey, 'sample_preview'] : [];
   }
 
   // The reset reads state it has just written, so only a new example may run it again.
