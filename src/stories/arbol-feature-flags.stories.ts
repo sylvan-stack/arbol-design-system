@@ -69,3 +69,9 @@ export const BuildLocationsIndividual: Story = {
     + 'The separate Builds setting applies to arbol-builds release and promote.',
   } } },
 };
+export const SkillsAndToolsIndividual: Story = {
+  args: { initial: 'skills-and-tools-individual' },
+  parameters: { docs: { description: { story:
+    'In Individual mode, the skill and tool-choice instructions are on and the workflow activation instruction is off.',
+  } } },
+};

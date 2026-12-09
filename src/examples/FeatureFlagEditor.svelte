@@ -1,6 +1,7 @@
 <script lang="ts">
   type Example = 'populated' | 'empty' | 'individual' | 'group-off' | 'group-on' | 'system-instructions-off'
-    | 'git-identity-off' | 'test-authoring-individual' | 'test-execution-individual' | 'build-locations-individual' | 'unreadable';
+    | 'git-identity-off' | 'test-authoring-individual' | 'test-execution-individual' | 'build-locations-individual'
+    | 'skills-and-tools-individual' | 'unreadable';
   type Row = { child?: boolean; dimmed?: boolean; key?: string; detail?: string; hooks?: readonly string[] };
   let { initial = 'populated', temporaryBuild = false }: { initial?: Example; temporaryBuild?: boolean } = $props();
   const tooltipID = $props.id();
@@ -13,6 +14,7 @@
   const systemInstructionsKey = 'agent_policy__system_instructions';
   const reportedBugKey = systemInstructionsKey + '__require_reported_test_bug';
   const rerunApprovalKey = systemInstructionsKey + '__require_rerun_approval';
+  const workflowOptInKey = systemInstructionsKey + '__require_workflow_opt_in';
   const gitIdentityKey = 'agent_policy__git_identity';
   const commitCreditKey = gitIdentityKey + '__disallow_commit_attribution';
   const groups = [
@@ -140,6 +142,12 @@
         detail: 'At Steady Intake, requires an explicit mid-tier request even when other verification is in scope.', hooks: [] },
       { key: rerunApprovalKey, label: 'Require fresh approval for applicable reruns', enabled: true,
         detail: 'At Steady Intake, requires fresh approval for reruns when the component requires per-run consent.', hooks: [] },
+      { key: systemInstructionsKey + '__require_applicable_runbooks', label: 'Require applicable skills and runbooks', enabled: true,
+        detail: 'Requires consulting the applicable skill or runbook at Steady Intake and in Forester guidance.', hooks: [] },
+      { key: systemInstructionsKey + '__require_prescribed_tool', label: 'Require the prescribed tool', enabled: true,
+        detail: 'Applies the local tool-choice rule, including the Cloudflare CLI and Wrangler exception.', hooks: [] },
+      { key: workflowOptInKey, label: 'Require explicit workflow activation', enabled: true,
+        detail: 'Requires an explicit request for opt-in workflows such as Nex Colab and session-wide learn mode.', hooks: [] },
     ] },
     { id: 'git-identity', label: 'Git identity', rules: [
       { key: gitIdentityKey + '__require_owner_identity', label: 'Require the configured Git identity',
@@ -194,6 +202,7 @@
       rules[promotionTestsKey] = false;
     }
     if (initial === 'build-locations-individual') rules[confineBuildsKey] = false;
+    if (initial === 'skills-and-tools-individual') rules[workflowOptInKey] = false;
     flags = initial === 'empty' ? [] : [
       { key: 'sample_compact_view', enabled: false },
       { key: 'sample_preview', enabled: true },
