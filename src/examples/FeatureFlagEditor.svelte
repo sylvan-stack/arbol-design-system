@@ -1,7 +1,7 @@
 <script lang="ts">
   type Example = 'populated' | 'empty' | 'individual' | 'group-off' | 'group-on' | 'system-instructions-off'
     | 'git-identity-off' | 'test-authoring-individual' | 'test-execution-individual' | 'build-locations-individual'
-    | 'skills-and-tools-individual' | 'corpus-authoring-individual' | 'unreadable';
+    | 'skills-and-tools-individual' | 'corpus-authoring-individual' | 'background-jobs-individual' | 'unreadable';
   type Row = { child?: boolean; dimmed?: boolean; key?: string; detail?: string; hooks?: readonly string[] };
   let { initial = 'populated', temporaryBuild = false }: { initial?: Example; temporaryBuild?: boolean } = $props();
   const tooltipID = $props.id();
@@ -16,6 +16,7 @@
   const rerunApprovalKey = systemInstructionsKey + '__require_rerun_approval';
   const workflowOptInKey = systemInstructionsKey + '__require_workflow_opt_in';
   const embeddingApprovalKey = systemInstructionsKey + '__require_embedding_approval';
+  const splitJobsKey = systemInstructionsKey + '__split_long_jobs';
   const gitIdentityKey = 'agent_policy__git_identity';
   const commitCreditKey = gitIdentityKey + '__disallow_commit_attribution';
   const groups = [
@@ -161,6 +162,12 @@
         detail: 'Requires the owner’s approval for the Mycel embedding pass separately from ingest.', hooks: [] },
       { key: systemInstructionsKey + '__require_pin_evidence', label: 'Require evidence for provenance pin changes', enabled: true,
         detail: 'Requires conformance evidence before changing provenance pins or confirming claims.', hooks: [] },
+      { key: splitJobsKey, label: 'Split long jobs where supported', enabled: true,
+        detail: 'Asks agents to split work that may run past five minutes into the smallest practical steps.', hooks: [] },
+      { key: systemInstructionsKey + '__record_long_job_owner', label: 'Record long jobs with their owner', enabled: true,
+        detail: 'Asks agents to record long jobs with their Beat ID or the Outside Sagas prefix, including indivisible jobs.', hooks: [] },
+      { key: systemInstructionsKey + '__limit_jobs_to_one_repo', label: 'Limit Mycel jobs to one repository', enabled: true,
+        detail: 'Scopes each Mycel ingest or embedding invocation to one repository, regardless of duration.', hooks: [] },
     ] },
     { id: 'git-identity', label: 'Git identity', rules: [
       { key: gitIdentityKey + '__require_owner_identity', label: 'Require the configured Git identity',
@@ -217,6 +224,7 @@
     if (initial === 'build-locations-individual') rules[confineBuildsKey] = false;
     if (initial === 'skills-and-tools-individual') rules[workflowOptInKey] = false;
     if (initial === 'corpus-authoring-individual') rules[embeddingApprovalKey] = false;
+    if (initial === 'background-jobs-individual') rules[splitJobsKey] = false;
     flags = initial === 'empty' ? [] : [
       { key: 'sample_compact_view', enabled: false },
       { key: 'sample_preview', enabled: true },

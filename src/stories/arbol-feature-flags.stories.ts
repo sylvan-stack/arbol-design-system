@@ -81,3 +81,9 @@ export const CorpusAuthoringIndividual: Story = {
     'In Individual mode, the ingest authorization and provenance evidence instructions are on and the embedding authorization instruction is off.',
   } } },
 };
+export const BackgroundJobsIndividual: Story = {
+  args: { initial: 'background-jobs-individual' },
+  parameters: { docs: { description: { story:
+    'In Individual mode, long-job recording and single-repository Mycel scope are on and job splitting is off.',
+  } } },
+};
