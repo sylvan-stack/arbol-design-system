@@ -87,3 +87,9 @@ export const BackgroundJobsIndividual: Story = {
     'In Individual mode, long-job recording and single-repository Mycel scope are on and job splitting is off.',
   } } },
 };
+export const ExternalWorkIndividual: Story = {
+  args: { initial: 'external-work-individual' },
+  parameters: { docs: { description: { story:
+    'In Individual mode, the PR findings queue instruction is on and the publication privacy check is off.',
+  } } },
+};

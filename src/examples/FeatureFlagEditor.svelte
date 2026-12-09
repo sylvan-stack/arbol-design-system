@@ -1,7 +1,8 @@
 <script lang="ts">
   type Example = 'populated' | 'empty' | 'individual' | 'group-off' | 'group-on' | 'system-instructions-off'
     | 'git-identity-off' | 'test-authoring-individual' | 'test-execution-individual' | 'build-locations-individual'
-    | 'skills-and-tools-individual' | 'corpus-authoring-individual' | 'background-jobs-individual' | 'unreadable';
+    | 'skills-and-tools-individual' | 'corpus-authoring-individual' | 'background-jobs-individual'
+    | 'external-work-individual' | 'unreadable';
   type Row = { child?: boolean; dimmed?: boolean; key?: string; detail?: string; hooks?: readonly string[] };
   let { initial = 'populated', temporaryBuild = false }: { initial?: Example; temporaryBuild?: boolean } = $props();
   const tooltipID = $props.id();
@@ -17,6 +18,7 @@
   const workflowOptInKey = systemInstructionsKey + '__require_workflow_opt_in';
   const embeddingApprovalKey = systemInstructionsKey + '__require_embedding_approval';
   const splitJobsKey = systemInstructionsKey + '__split_long_jobs';
+  const publicationPrivacyKey = systemInstructionsKey + '__check_publication_privacy';
   const gitIdentityKey = 'agent_policy__git_identity';
   const commitCreditKey = gitIdentityKey + '__disallow_commit_attribution';
   const groups = [
@@ -168,6 +170,16 @@
         detail: 'Asks agents to record long jobs with their Beat ID or the Outside Sagas prefix, including indivisible jobs.', hooks: [] },
       { key: systemInstructionsKey + '__limit_jobs_to_one_repo', label: 'Limit Mycel jobs to one repository', enabled: true,
         detail: 'Scopes each Mycel ingest or embedding invocation to one repository, regardless of duration.', hooks: [] },
+      { key: systemInstructionsKey + '__sync_design_system', label: 'Synchronize Arbol UI changes', enabled: true,
+        detail: 'Asks agents to update the Arbol design-system reference with observable UI changes.', hooks: [] },
+      { key: publicationPrivacyKey, label: 'Check privacy before publication', enabled: true,
+        detail: 'Asks agents to check material for credentials and private data before an authorized publication.', hooks: [] },
+      { key: systemInstructionsKey + '__redact_production_logs', label: 'Redact production log reports', enabled: true,
+        detail: 'Asks agents to redact guest and personal details from production log evidence in reports.', hooks: [] },
+      { key: systemInstructionsKey + '__queue_pr_findings', label: 'Queue PR findings for human posting', enabled: true,
+        detail: 'Keeps pull request findings in the review queue for the human reviewer to post.', hooks: [] },
+      { key: systemInstructionsKey + '__pause_at_application_review', label: 'Stop at application review', enabled: true,
+        detail: 'Stops job applications at the final review screen for the owner.', hooks: [] },
     ] },
     { id: 'git-identity', label: 'Git identity', rules: [
       { key: gitIdentityKey + '__require_owner_identity', label: 'Require the configured Git identity',
@@ -225,6 +237,7 @@
     if (initial === 'skills-and-tools-individual') rules[workflowOptInKey] = false;
     if (initial === 'corpus-authoring-individual') rules[embeddingApprovalKey] = false;
     if (initial === 'background-jobs-individual') rules[splitJobsKey] = false;
+    if (initial === 'external-work-individual') rules[publicationPrivacyKey] = false;
     flags = initial === 'empty' ? [] : [
       { key: 'sample_compact_view', enabled: false },
       { key: 'sample_preview', enabled: true },
