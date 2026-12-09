@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A temporary Build keeps its title and uses a three-point orange outline when the outline flag is on. A stable Build draws no outline.',
+          'A Candidate Build names the Candidate in its title and uses a three-point orange outline when the outline flag is on. An Installed Build draws no outline.',
       },
     },
   },

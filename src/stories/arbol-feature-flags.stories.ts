@@ -19,7 +19,7 @@ export const Empty: Story = { args: { initial: 'empty' } };
 export const Individual: Story = {
   args: { initial: 'individual' },
   parameters: { docs: { description: { story:
-    'In Individual mode, the promotion switch is off, selecting the unit-test default for arbol-builds promote.',
+    'In Individual mode, the Candidate outline switch is off, using the saved child setting.',
   } } },
 };
 export const GroupOff: Story = {
