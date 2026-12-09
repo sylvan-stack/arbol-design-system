@@ -1,15 +1,17 @@
 <script lang="ts">
   type Example = 'populated' | 'empty' | 'individual' | 'group-off' | 'group-on' | 'system-instructions-off'
-    | 'git-identity-off' | 'test-authoring-individual' | 'unreadable';
+    | 'git-identity-off' | 'test-authoring-individual' | 'test-execution-individual' | 'unreadable';
   type Row = { child?: boolean; dimmed?: boolean; key?: string; detail?: string; hooks?: readonly string[] };
   let { initial = 'populated', temporaryBuild = false }: { initial?: Example; temporaryBuild?: boolean } = $props();
   const tooltipID = $props.id();
   const modes = ['Off', 'Individual', 'On'] as const;
   const cueStopKey = 'agent_policy__cue_cards__stop_on_unread';
   const outlineKey = 'arbol_builds__temporary_outline';
+  const promotionTestsKey = 'arbol_builds__limit_promotion_tests';
   const relayKey = 'local.deck-talk.forester-feed';
   const systemInstructionsKey = 'agent_policy__system_instructions';
   const reportedBugKey = systemInstructionsKey + '__require_reported_test_bug';
+  const rerunApprovalKey = systemInstructionsKey + '__require_rerun_approval';
   const gitIdentityKey = 'agent_policy__git_identity';
   const commitCreditKey = gitIdentityKey + '__disallow_commit_attribution';
   const groups = [
@@ -125,6 +127,12 @@
         detail: 'Keeps unit diagnostics focused on the implementation issue and discards temporary source.', hooks: [] },
       { key: systemInstructionsKey + '__exclude_integration_and_mocks', label: 'Exclude integration tests and mocks', enabled: true,
         detail: 'Keeps integration tests and mocks outside implementation Beats.', hooks: [] },
+      { key: systemInstructionsKey + '__require_verification_scope', label: 'Require scope for behavioral verification', enabled: true,
+        detail: 'At Steady Intake, asks for explicit scope before behavioral verification outside the promotion unit selection.', hooks: [] },
+      { key: systemInstructionsKey + '__require_mid_tier_scope', label: 'Require scope for mid-tier tests', enabled: true,
+        detail: 'At Steady Intake, requires an explicit mid-tier request even when other verification is in scope.', hooks: [] },
+      { key: rerunApprovalKey, label: 'Require fresh approval for applicable reruns', enabled: true,
+        detail: 'At Steady Intake, requires fresh approval for reruns when the component requires per-run consent.', hooks: [] },
     ] },
     { id: 'git-identity', label: 'Git identity', rules: [
       { key: gitIdentityKey + '__require_owner_identity', label: 'Require the configured Git identity',
@@ -139,6 +147,8 @@
     { id: 'builds', label: 'Builds', rules: [
       { key: outlineKey, label: 'Show temporary Build outline', enabled: true,
         detail: 'Outlines preview and candidate windows in orange.', hooks: [] },
+      { key: promotionTestsKey, label: 'Keep stable promotion test-free by default', enabled: true,
+        detail: 'Sets the default for arbol-builds promote. Off selects the candidate’s unit tests.', hooks: [] },
     ] },
   ] as const;
   type GroupID = (typeof groups)[number]['id'];
@@ -170,6 +180,10 @@
     rules[cueStopKey] = initial === 'individual' || initial === 'group-off' || initial === 'group-on';
     if (initial === 'git-identity-off') rules[commitCreditKey] = false;
     if (initial === 'test-authoring-individual') rules[reportedBugKey] = false;
+    if (initial === 'test-execution-individual') {
+      rules[rerunApprovalKey] = false;
+      rules[promotionTestsKey] = false;
+    }
     flags = initial === 'empty' ? [] : [
       { key: 'sample_compact_view', enabled: false },
       { key: 'sample_preview', enabled: true },

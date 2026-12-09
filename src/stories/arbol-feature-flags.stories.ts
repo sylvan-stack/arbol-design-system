@@ -55,3 +55,10 @@ export const TestAuthoringIndividual: Story = {
     'In Individual mode, the retained-test instruction is off and the two implementation test instructions are on.',
   } } },
 };
+export const TestExecutionIndividual: Story = {
+  args: { initial: 'test-execution-individual' },
+  parameters: { docs: { description: { story:
+    'In Individual mode, the behavioral and mid-tier scope instructions are on and the rerun approval instruction is off. '
+    + 'The Builds switch is off, selecting the unit-test default for arbol-builds promote.',
+  } } },
+};
