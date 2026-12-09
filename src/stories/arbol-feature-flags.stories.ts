@@ -5,7 +5,7 @@ const meta = {
   title: 'Native/Arbol Flags',
   component: Component,
   tags: ['autodocs'],
-  parameters: { docs: { description: { component: 'Standalone macOS flag editor with sample Forester, Action Checks, Git identity, Build, and Deck Talk relay settings.' } } },
+  parameters: { docs: { description: { component: 'Standalone macOS flag editor with sample Build settings and flags.' } } },
 } satisfies Meta<typeof Component>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -19,75 +19,17 @@ export const Empty: Story = { args: { initial: 'empty' } };
 export const Individual: Story = {
   args: { initial: 'individual' },
   parameters: { docs: { description: { story:
-    'Turn off Wait for Kimi read receipts while leaving Require reading before finishing on to check immediately. '
-    + 'Cue Card reading obligations and the CLI’s unfinished leaf requirement each have their own switch. '
-    + 'Eight Git switches list the Git hooks that apply them. '
-    + 'Two release switches cover leftover files at a finished release and checkpoints at a stopped release. '
-    + 'One publication switch covers the registered checkout and the default branch. '
-    + 'Two planning switches cover the Beat step and the requirement Origin for Mycel-enabled code. '
-    + 'Four Saga switches cover eligibility, prerequisites, shared claims, and owner closure. '
-    + 'Unfinished replies and unclear blockers have individual switches for chats that opt in.',
+    'In Individual mode, the promotion switch is off, selecting the unit-test default for arbol-builds promote.',
   } } },
 };
 export const GroupOff: Story = {
   args: { initial: 'group-off' },
   parameters: { docs: { description: { story:
-    'Forester is Off. Show build output reminder retains its saved switch position for Individual mode.',
+    'Builds is Off. Each switch retains its saved position for Individual mode.',
   } } },
 };
 export const GroupOn: Story = { args: { initial: 'group-on' } };
-export const ActionChecksOff: Story = {
-  args: { initial: 'action-checks-off' },
-  parameters: { docs: { description: { story:
-    'The Action Checks override is Off, so Forester runs none of the fourteen checks. '
-    + 'Switch back to Individual to apply the saved setting of each check.',
-  } } },
-};
 export const Unreadable: Story = { args: { initial: 'unreadable' } };
-export const GitIdentityOff: Story = {
-  args: { initial: 'git-identity-off' },
-  parameters: { docs: { description: { story:
-    'Git identity is Off, so Forester runs none of its four checks. Switch back to Individual to apply the saved setting of each check.',
-  } } },
-};
-export const TestAuthoringIndividual: Story = {
-  args: { initial: 'test-authoring-individual' },
-  parameters: { docs: { description: { story:
-    'In Individual mode, the retained-test check is off and the two implementation test checks are on.',
-  } } },
-};
-export const TestExecutionIndividual: Story = {
-  args: { initial: 'test-execution-individual' },
-  parameters: { docs: { description: { story:
-    'In Individual mode, the behavioral scope check is on and the mid-tier scope check is off. '
-    + 'The Builds switch is off, selecting the unit-test default for arbol-builds promote.',
-  } } },
-};
-export const BuildLocationsIndividual: Story = {
-  args: { initial: 'build-locations-individual' },
-  parameters: { docs: { description: { story:
-    'In Individual mode, the Forester runner’s workspace restriction is off and its installed-registry protection is on. '
-    + 'The separate Builds setting applies to arbol-builds release and promote.',
-  } } },
-};
-export const CorpusAuthoringIndividual: Story = {
-  args: { initial: 'corpus-authoring-individual' },
-  parameters: { docs: { description: { story:
-    'In Individual mode, the ingest authorization and provenance evidence checks are on and the embedding authorization check is off.',
-  } } },
-};
-export const BackgroundJobsIndividual: Story = {
-  args: { initial: 'background-jobs-individual' },
-  parameters: { docs: { description: { story:
-    'In Individual mode, the single-repository Mycel check is on and the long-job report is off.',
-  } } },
-};
-export const ExternalWorkIndividual: Story = {
-  args: { initial: 'external-work-individual' },
-  parameters: { docs: { description: { story:
-    'In Individual mode, the PR findings check is on and the publication privacy check is off.',
-  } } },
-};
 export const SelectionMode: Story = {
   args: { initial: 'selection-mode' },
   parameters: { docs: { description: { story:
