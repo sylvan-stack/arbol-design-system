@@ -1,14 +1,19 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+
   type Example = 'populated' | 'empty' | 'individual' | 'group-off' | 'group-on' | 'system-instructions-off'
-    | 'git-identity-off' | 'test-authoring-individual' | 'test-execution-individual' | 'build-locations-individual'
+    | 'git-identity-off' | 'git-identity-check' | 'test-authoring-individual' | 'test-execution-individual'
+    | 'build-locations-individual'
     | 'skills-and-tools-individual' | 'corpus-authoring-individual' | 'background-jobs-individual'
     | 'external-work-individual' | 'selection-mode' | 'unreadable';
   type Row = {
     child?: boolean; dimmed?: boolean; key?: string; detail?: string; hooks?: readonly string[]; selectable?: boolean;
   };
+  type Rule = { key: string; label: string; detail: string; hooks: readonly string[] };
   let { initial = 'populated', temporaryBuild = false }: { initial?: Example; temporaryBuild?: boolean } = $props();
   const tooltipID = $props.id();
   const modes = ['Off', 'Individual', 'On'] as const;
+  const deliveries = ['Off', 'Check', 'On'] as const;
   const cueStopKey = 'agent_policy__cue_cards__stop_on_unread';
   const outlineKey = 'arbol_builds__temporary_outline';
   const promotionTestsKey = 'arbol_builds__limit_promotion_tests';
@@ -23,6 +28,7 @@
   const publicationPrivacyKey = systemInstructionsKey + '__check_publication_privacy';
   const gitIdentityKey = 'agent_policy__git_identity';
   const commitCreditKey = gitIdentityKey + '__disallow_commit_attribution';
+  const pullRequestCreditKey = gitIdentityKey + '__disallow_pr_attribution';
   const groups = [
     { id: 'forester', label: 'Forester', rules: [
       { key: 'agent_policy__forester__run', label: 'Run Forester', enabled: true,
@@ -185,13 +191,17 @@
     ] },
     { id: 'git-identity', label: 'Git identity', rules: [
       { key: gitIdentityKey + '__require_owner_identity', label: 'Require the configured Git identity',
-        detail: 'Tells agents to use the configured author and committer identity.', enabled: true, hooks: [] },
+        detail: 'On tells agents to use the configured author and committer identity. Check refuses a commit that carries another one.',
+        enabled: true, hooks: ['PreToolUse', 'commit-msg'] },
       { key: commitCreditKey, label: 'Exclude agent credit from commits',
-        detail: 'Tells agents to omit agent credit from commit messages and trailers.', enabled: true, hooks: [] },
-      { key: gitIdentityKey + '__disallow_pr_attribution', label: 'Exclude agent credit from pull requests',
-        detail: 'Tells agents to omit agent credit from pull request titles and descriptions.', enabled: true, hooks: [] },
+        detail: 'On tells agents to omit agent credit from commit messages and trailers. Check refuses a commit message that has it.',
+        enabled: true, hooks: ['PreToolUse', 'commit-msg'] },
+      { key: pullRequestCreditKey, label: 'Exclude agent credit from pull requests',
+        detail: 'On tells agents to omit agent credit from pull request titles and descriptions. Check refuses a pull request that has it.',
+        enabled: true, hooks: ['PreToolUse'] },
       { key: gitIdentityKey + '__require_history_rewrite_request', label: 'Require a request for identity rewrites',
-        detail: 'Tells agents to get the owner’s request before rewriting identity or attribution history.', enabled: true, hooks: [] },
+        detail: 'On tells agents to get the owner’s request before rewriting identity or attribution history. Check refuses the first rewrite of a chat.',
+        enabled: true, hooks: ['PreToolUse'] },
     ] },
     { id: 'builds', label: 'Builds', rules: [
       { key: outlineKey, label: 'Show temporary Build outline', enabled: true,
@@ -204,12 +214,15 @@
   ] as const;
   type GroupID = (typeof groups)[number]['id'];
   type GroupMode = (typeof modes)[number];
+  type Delivery = (typeof deliveries)[number];
 
   const individualModes: Record<GroupID, GroupMode> = {
     forester: 'Individual', 'system-instructions': 'Individual', 'git-identity': 'Individual', builds: 'Individual',
   };
   let groupModes = $state({ ...individualModes });
   let rules = $state<Record<string, boolean>>({});
+  // The saved choice between Check and On. A rule keeps it while it is Off.
+  let checks = $state<Record<string, boolean>>({});
   let relayEnabled = $state(false);
   let relayDetail = $derived('Forwards Forester Feed posts to the Stream Deck. '
     + (relayEnabled ? 'The relay is running.' : 'Paused in macOS.'));
@@ -250,35 +263,52 @@
     navigator.clipboard?.writeText(selectedKeys.join(',')).catch(() => {});
   }
 
-  $effect(() => {
-    const foresterMode = initial === 'group-off' ? 'Off' : initial === 'group-on' ? 'On' : 'Individual';
+  function deliveryOf(key: string): Delivery {
+    if (!rules[key]) return 'Off';
+    return checks[key] ? 'Check' : 'On';
+  }
+
+  function setDelivery(key: string, delivery: Delivery) {
+    rules[key] = delivery !== 'Off';
+    if (delivery !== 'Off') checks[key] = delivery === 'Check';
+  }
+
+  function reset(example: Example) {
+    const foresterMode = example === 'group-off' ? 'Off' : example === 'group-on' ? 'On' : 'Individual';
     groupModes = {
       ...individualModes,
       forester: foresterMode,
-      'system-instructions': initial === 'system-instructions-off' ? 'Off' : 'Individual',
-      'git-identity': initial === 'git-identity-off' ? 'Off' : 'Individual',
+      'system-instructions': example === 'system-instructions-off' ? 'Off' : 'Individual',
+      'git-identity': example === 'git-identity-off' ? 'Off' : 'Individual',
     };
     rules = Object.fromEntries(groups.flatMap(group => group.rules.map(rule => [rule.key, rule.enabled])));
-    rules[cueStopKey] = initial === 'individual' || initial === 'group-off' || initial === 'group-on';
-    if (initial === 'git-identity-off') rules[commitCreditKey] = false;
-    if (initial === 'test-authoring-individual') rules[reportedBugKey] = false;
-    if (initial === 'test-execution-individual') {
+    rules[cueStopKey] = example === 'individual' || example === 'group-off' || example === 'group-on';
+    if (example === 'git-identity-off') rules[commitCreditKey] = false;
+    checks = example === 'git-identity-check' ? { [commitCreditKey]: true, [pullRequestCreditKey]: true } : {};
+    if (example === 'test-authoring-individual') rules[reportedBugKey] = false;
+    if (example === 'test-execution-individual') {
       rules[rerunApprovalKey] = false;
       rules[promotionTestsKey] = false;
     }
-    if (initial === 'build-locations-individual') rules[confineBuildsKey] = false;
-    if (initial === 'skills-and-tools-individual') rules[workflowOptInKey] = false;
-    if (initial === 'corpus-authoring-individual') rules[embeddingApprovalKey] = false;
-    if (initial === 'background-jobs-individual') rules[splitJobsKey] = false;
-    if (initial === 'external-work-individual') rules[publicationPrivacyKey] = false;
-    flags = initial === 'empty' ? [] : [
+    if (example === 'build-locations-individual') rules[confineBuildsKey] = false;
+    if (example === 'skills-and-tools-individual') rules[workflowOptInKey] = false;
+    if (example === 'corpus-authoring-individual') rules[embeddingApprovalKey] = false;
+    if (example === 'background-jobs-individual') rules[splitJobsKey] = false;
+    if (example === 'external-work-individual') rules[publicationPrivacyKey] = false;
+    flags = example === 'empty' ? [] : [
       { key: 'sample_compact_view', enabled: false },
       { key: 'sample_preview', enabled: true },
     ];
-    selecting = initial === 'selection-mode';
+    selecting = example === 'selection-mode';
     selected = selecting
       ? [...groups[2].rules.map(rule => rule.key), promotionTestsKey, 'sample_preview']
       : [];
+  }
+
+  // The reset reads state it has just written, so only a new example may run it again.
+  $effect(() => {
+    const example = initial;
+    untrack(() => reset(example));
   });
 
 </script>
@@ -310,6 +340,38 @@
   </div>
 {/snippet}
 
+{#snippet deliveryRow(rule: Rule, dimmed: boolean)}
+  {@const descriptionID = tooltipID + '-description-' + rule.key}
+  {@const keyID = tooltipID + '-' + rule.key}
+  <div class="flag-line child">
+    {#if selecting}
+      <input type="checkbox" aria-label={rule.label} checked={selected.includes(rule.key)}
+        onchange={() => toggleSelection(rule.key)} />
+    {/if}
+    <div class="flag-row delivery" class:dimmed>
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <span class="flag-label detailed" onclick={(event) => { if (event.metaKey) toggleSelection(rule.key); }}>
+        <span>{rule.label}</span>
+        <span id={descriptionID} class="flag-description">
+          {rule.detail}
+          <span class="flag-hooks">{rule.hooks.join(' · ')}</span>
+        </span>
+      </span>
+      <div class="group-mode" role="radiogroup" aria-label={rule.label}
+        aria-describedby={descriptionID + ' ' + keyID}>
+        {#each deliveries as delivery (delivery)}
+          <label class="segment">
+            <input type="radio" name={tooltipID + '-' + rule.key} value={delivery}
+              checked={deliveryOf(rule.key) === delivery} onchange={() => setDelivery(rule.key, delivery)} />
+            <span>{delivery}</span>
+          </label>
+        {/each}
+      </div>
+      <span id={keyID} class="tooltip-text flag-key" role="tooltip">{rule.key}</span>
+    </div>
+  </div>
+{/snippet}
+
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <section class="flags-window" class:outlined
   onkeydown={(event) => { if (selecting && event.key === 'Escape') cancelSelection(); }}>
@@ -335,10 +397,14 @@
           </div>
         </div>
         {#each group.rules as rule (rule.key)}
-          {@render flagRow(rule.label, rules[rule.key], () => rules[rule.key] = !rules[rule.key], {
-            child: true, dimmed: groupModes[group.id] === 'Off', key: rule.key, detail: rule.detail, hooks: rule.hooks,
-            selectable: true,
-          })}
+          {#if group.id === 'git-identity'}
+            {@render deliveryRow(rule, groupModes[group.id] === 'Off')}
+          {:else}
+            {@render flagRow(rule.label, rules[rule.key], () => rules[rule.key] = !rules[rule.key], {
+              child: true, dimmed: groupModes[group.id] === 'Off', key: rule.key, detail: rule.detail, hooks: rule.hooks,
+              selectable: true,
+            })}
+          {/if}
         {/each}
       {/each}
     {/if}
@@ -419,6 +485,10 @@
   .segment span { display: block; padding: 2px 9px; border-radius: 4px; }
   .segment input:checked + span { background: var(--canvas); box-shadow: 0 1px 3px #0002; }
   .segment input:focus-visible + span { outline: 2px solid var(--accent); }
+  .delivery { cursor: default; }
+  .delivery .flag-label { flex: 1; }
+  .delivery .group-mode { flex: none; }
+  .dimmed .group-mode { opacity: 0.6; }
   .child { padding-inline-start: 17px; }
   .flag-label { display: grid; gap: 3px; }
   .flag-label.detailed { padding-block: 5px; }
@@ -461,7 +531,8 @@
   }
   .flag-hooks { display: block; margin-block-start: 3px; font: 10px/13px monospace; }
   .flag-row:hover .flag-key,
-  .rows:not(:has([role='switch']:hover)) .flag-row:focus-visible .flag-key { display: block; }
+  .rows:not(:has([role='switch']:hover)) .flag-row:focus-visible .flag-key,
+  .rows:not(:has([role='switch']:hover)) .delivery:has(input:focus-visible) .flag-key { display: block; }
   [role="alert"] { margin: 8px 20px; }
   .selection-bar {
     display: flex;

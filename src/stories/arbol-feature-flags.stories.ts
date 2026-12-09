@@ -49,6 +49,13 @@ export const GitIdentityOff: Story = {
     'Git identity is Off. Switch back to Individual to apply the saved commit and pull request attribution settings independently.',
   } } },
 };
+export const GitIdentityCheck: Story = {
+  args: { initial: 'git-identity-check' },
+  parameters: { docs: { description: { story:
+    'Each Git identity rule has Off, Check, and On. The two agent-credit rules are set to Check, which leaves their '
+    + 'instructions out of prompts. Forester checks the commit or pull request and returns the rule when it is broken.',
+  } } },
+};
 export const TestAuthoringIndividual: Story = {
   args: { initial: 'test-authoring-individual' },
   parameters: { docs: { description: { story:
