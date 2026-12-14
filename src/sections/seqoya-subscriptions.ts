@@ -191,8 +191,6 @@ export function subscriptionName(driver: string, account: SubscriptionRecord): s
     ? subscriptionVendor(driver, account.family) : account.label;
 }
 
-export type OpenSubscriptionUsage = (driver: string, subscription: string) => void;
-
 export function canRefreshSubscriptionUsage(driver: string, account: SubscriptionRecord): boolean {
   return account.state === 'signed_in' && (
     (driver === 'codex' && account.family === 'chatgpt')
@@ -260,9 +258,6 @@ export interface SubscriptionView {
   listing?: SubscriptionListing;
   error?: string;
   usageRequests?: Record<string, { pending?: boolean; error?: string }>;
-  usageOpening?: string;
-  usageOpened?: Pick<SubscriptionRecord, 'createdAt' | 'family'> & { key: string };
-  usageLinkErrors?: Record<string, string | undefined>;
   evidenceError?: string;
   nameNotices?: Record<string, string | undefined>;
 }

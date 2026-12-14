@@ -1,23 +1,20 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import Button from '../components/Button.svelte';
   import InlineRename from '../patterns/InlineRename.svelte';
   import SubscriptionAllowance from './SubscriptionAllowance.svelte';
   import {
     defaultSubscriptionUserScore, formatSubscriptionCardTime, isSubscriptionUserScore, sortAllowanceWindows,
-    subscriptionKey, subscriptionName, subscriptionProviderOrder, subscriptionVendor,
-    type OpenSubscriptionUsage, type RenameSubscription,
+    subscriptionKey, subscriptionName, type RenameSubscription,
     type SubscriptionAvailability, type SubscriptionRecord, type SubscriptionView,
   } from './seqoya-subscriptions';
 
-  let { driver, subscription, view, availability, displayName, unavailableMessage, onOpenUsage, onRename }: {
+  let { driver, subscription, view, availability, displayName, unavailableMessage, onRename }: {
     driver: string;
     subscription: SubscriptionRecord;
     view: SubscriptionView;
     availability?: SubscriptionAvailability;
     displayName?: string;
     unavailableMessage?: string;
-    onOpenUsage?: OpenSubscriptionUsage;
     onRename?: RenameSubscription;
   } = $props();
   let draft = $state('');
@@ -37,8 +34,6 @@
   const resets = $derived(metrics?.limitResets);
   const proxyOnly = $derived(subscription.auth === 'proxy');
   const payAsYouGo = $derived(driver === 'pi' && ['deepseek', 'minimax'].includes(subscription.family));
-  const provider = $derived(subscriptionProviderOrder.has(subscriptionKey(driver, subscription.family))
-    ? subscriptionVendor(driver, subscription.family) : undefined);
 
   const request = $derived(view.usageRequests?.[key]);
 
@@ -146,7 +141,6 @@
       <p class="small warning">The balance is insufficient for API calls.</p>
     {/if}
     {#if request?.error}<p class="small warning" role="status">{request.error}</p>{/if}
-    {#if view.usageLinkErrors?.[key]}<p class="small warning" role="status">{view.usageLinkErrors[key]}</p>{/if}
 
     <div class="subscription-footer stack">
       {#if !proxyOnly && !payAsYouGo && !metrics?.balance && (view.saveUserScore || subscription.userScore !== undefined)}
@@ -194,17 +188,6 @@
           {/if}
         </div>
       {/if}
-      {#if provider && onOpenUsage && !availability && !proxyOnly}
-        <div class="row usage-actions">
-          <Button label={view.usageOpening === key ? 'Verifying and opening…' : 'Open in ' + provider} tone="ghost" busy={view.usageOpening === key}
-            disabled={!view.connected || (!!view.usageOpening && view.usageOpening !== key)}
-            onclick={() => onOpenUsage?.(driver, subscription.id)} />
-        </div>
-      {/if}
-      {#if provider && view.usageOpened?.key === key && view.usageOpened.createdAt === subscription.createdAt
-        && view.usageOpened.family === subscription.family && subscription.state === 'signed_in'}
-        <p class="small muted" role="status">Opened in Arbol Browser.</p>
-      {/if}
     </div>
   {/if}
 </li>
@@ -218,7 +201,6 @@
   .edit-name:disabled { color: var(--disabled); }
   @media (hover: none) { .edit-name { opacity: 1; } }
   .scoped-window > p { margin: 0 0 4px; }
-  .usage-actions { flex-wrap: wrap; }
   .subscription-footer { margin-top: auto; border-top: 1px solid var(--border); padding-top: 12px; }
   .subscription-footer:not(:has(*)) { display: none; }
   .reset-section { gap: 8px; }

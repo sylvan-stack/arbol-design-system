@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import WorkspaceShell from '../patterns/WorkspaceShell.svelte';
-  import type { SubscriptionView, OpenSubscriptionUsage, RenameSubscription } from '../sections/seqoya-subscriptions';
+  import type { SubscriptionView, RenameSubscription } from '../sections/seqoya-subscriptions';
   import type { VigorView } from '../sections/seqoya-vigor';
   import type { WorkspaceTrunkSelector } from '../types';
   import IntelligenceProviders, { providerTabInsignia } from './IntelligenceProviders.svelte';
@@ -10,7 +10,7 @@
     trunk, trunkSelector, headerWindowControls, connectionStatus = '', fitted = false,
     theme = $bindable(''), uiScale = $bindable(0), appearanceReady = true, onAppearanceChange,
     subscriptions, vigor, onRefreshSubscriptions, onRefreshVigor, onTabChange,
-    onOpenUsage, onRenameSubscription,
+    onRenameSubscription,
   }: {
     trunk?: string;
     trunkSelector?: WorkspaceTrunkSelector;
@@ -26,7 +26,6 @@
     onRefreshSubscriptions?: () => void;
     onRefreshVigor?: () => void;
     onTabChange?: (tab: string) => void;
-    onOpenUsage?: OpenSubscriptionUsage;
     onRenameSubscription?: RenameSubscription;
   } = $props();
 
@@ -42,7 +41,7 @@
   status={connectionStatus ? connection : null} navigationFooter={false} {fitted}>
   <div class="page-content seqoya-page">
     <IntelligenceProviders bind:tab {subscriptions} {vigor} {onRefreshSubscriptions} {onRefreshVigor}
-      {onTabChange} {onOpenUsage} {onRenameSubscription} />
+      {onTabChange} {onRenameSubscription} />
   </div>
 </WorkspaceShell>
 

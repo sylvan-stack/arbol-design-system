@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/svelte-vite';
 import SubscriptionListFrame from './SubscriptionListFrame.svelte';
-import { configuredSubscriptionRoster, subscriptionKey, type ConfiguredSubscriptionCard, type SubscriptionView } from '../sections/seqoya-subscriptions';
+import { configuredSubscriptionRoster, type ConfiguredSubscriptionCard, type SubscriptionView } from '../sections/seqoya-subscriptions';
 import { exampleListing } from '../fixtures/seqoya-subscriptions';
 
 const loaded: SubscriptionView = { connected: true, listing: exampleListing };
@@ -38,18 +38,17 @@ const meta = {
   parameters: {
     layout: 'fullscreen',
     docs: { description: { component: `
-The full Seqoya Lab workspace with **Subscriptions** selected: shared header, navigation, provider tabs, refresh, and the subscription grid. The preview uses fictional data and never contacts a Driver, the CLI Proxy, or Arbol Browser.
+The full Seqoya Lab workspace with **Subscriptions** selected: shared header, navigation, provider tabs, refresh, and the subscription grid. The preview uses fictional data and never contacts a Driver or the CLI Proxy.
 
 ### Read the page
 
 - A timed row has a clock for **time left** and a bar for **allowance left**. The text gives the reset; its tooltip adds source and expiry when known.
 - An API balance has no clock. Its bar needs enough balance and refill evidence to establish a starting point. Missing evidence is not zero usage.
-- A verified CLI Proxy credential feeds its Driver card. The fixed roster never expands. When a configured slot can be supplied by an unbound proxy credential, it is read-only and does not inherit another account's score, reset grants, or Browser profile.
+- A verified CLI Proxy credential feeds its Driver card. The fixed roster never expands. When a configured slot can be supplied by an unbound proxy credential, it is read-only and does not inherit another account's score or reset grants.
 
 ### Review the behavior
 
 - **Default** shows the seven configured cards in their fixed order: Codex, Claude Code, Old Codex, Codex API Credits, Kimi Code, Minimax, and DeepSeek. The Claude Driver is unavailable, but its quota stays on the Claude Code card. Monthly Codex API Credits remain explicitly unavailable without verified readings. Try Refresh or Option-click a user score; changes stay in the preview.
-- **Opening Usage** and **Opened Usage** show the Browser handoff states. In Storybook, Open in reports that the real handoff requires the native App.
 - **Loading**, **Unavailable**, **Disconnected**, and **Old Codex Unavailable** show how the same seven positions are preserved when data is incomplete.
 
 See the Seqoya design contract for the maintained rules, and **Sections / Seqoya / Subscription Card** for individual card variants.
@@ -60,8 +59,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { args: { view: fixedRoster, loaded: fixedRoster } };
-const codexAccount = fixedRoster.orderedCards![0].subscription;
-const codexKey = subscriptionKey('codex', codexAccount.id);
 
 function unread(message: string): ConfiguredSubscriptionCard[] {
   return configuredSubscriptionRoster.map(([id, displayName]) => ({
@@ -70,13 +67,6 @@ function unread(message: string): ConfiguredSubscriptionCard[] {
   }));
 }
 
-export const OpeningUsage: Story = {
-  args: { view: { ...fixedRoster, usageOpening: codexKey }, loaded: fixedRoster },
-  parameters: { docs: { description: { story: 'Seqoya shows this state while the signed Browser prepares the bound dashboard.' } } },
-};
-export const OpenedUsage: Story = { args: { view: { ...fixedRoster, usageOpened: {
-  key: codexKey, createdAt: codexAccount.createdAt, family: codexAccount.family,
-} }, loaded: fixedRoster } };
 export const Loading: Story = {
   args: { view: { connected: true, loading: true, orderedCards: unread('Waiting for a reading.') }, loaded: fixedRoster },
 };

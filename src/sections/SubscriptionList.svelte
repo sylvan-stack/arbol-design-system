@@ -5,17 +5,16 @@
   import PageHeader from '../patterns/PageHeader.svelte';
   import SubscriptionCard from './SubscriptionCard.svelte';
   import { subscriptionKey, subscriptionProviderOrder, subscriptionProviderSlots, subscriptionVendor,
-    type OpenSubscriptionUsage, type RenameSubscription, type SubscriptionAvailability, type SubscriptionRecord, type SubscriptionView,
+    type RenameSubscription, type SubscriptionAvailability, type SubscriptionRecord, type SubscriptionView,
   } from './seqoya-subscriptions';
 
   let {
     view = { connected: false }, embedded = false,
-    onRefresh, onOpenUsage, onRenameSubscription,
+    onRefresh, onRenameSubscription,
   }: {
     view?: SubscriptionView;
     embedded?: boolean;
     onRefresh?: () => void;
-    onOpenUsage?: OpenSubscriptionUsage;
     onRenameSubscription?: RenameSubscription;
   } = $props();
   const failures = $derived(view.listing?.drivers.filter(entry => entry.error) ?? []);
@@ -73,7 +72,7 @@
   {#if rows.length}
     <ul class="accounts" aria-label="Subscription accounts">
       {#each rows as { driver, subscription, availability, displayName, unavailableMessage } (subscriptionKey(driver, subscription.id))}
-        <SubscriptionCard {driver} {subscription} {view} {availability} {displayName} {unavailableMessage} {onOpenUsage} onRename={onRenameSubscription} />
+        <SubscriptionCard {driver} {subscription} {view} {availability} {displayName} {unavailableMessage} onRename={onRenameSubscription} />
       {/each}
     </ul>
   {:else if view.listing && !failures.length}

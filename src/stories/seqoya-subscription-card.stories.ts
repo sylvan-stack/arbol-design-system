@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/svelte-vite';
 import SubscriptionCardFrame from './SubscriptionCardFrame.svelte';
 import {
-  subscriptionKey, type SubscriptionRecord, type SubscriptionView, type SubscriptionWindow,
+  type SubscriptionRecord, type SubscriptionView, type SubscriptionWindow,
 } from '../sections/seqoya-subscriptions';
 
 // Fictional accounts and readings; none is a real provider allowance.
@@ -38,7 +38,7 @@ const meta = {
     'One Seqoya subscription card per story, with fictional data. Each timed allowance window is one row: '
     + '**Sections / Seqoya / Allowance Clock** with the window length and the share of its time left, then the remaining-allowance bar '
     + 'with the time left and reset; its tooltip carries the reset, expiry and source. Pay-as-you-go API cards show only the balance '
-    + 'since the last top-up. Available limit resets and **Open in** close the card. Detailed statistics live in the CLI Proxy. '
+    + 'since the last top-up. Available limit resets close the card. Detailed statistics live in the CLI Proxy. '
     + 'The full list is **Pages / Seqoya / Subscriptions**.',
   } } },
 } satisfies Meta<typeof SubscriptionCardFrame>;
@@ -48,8 +48,7 @@ type Story = StoryObj<typeof meta>;
 export const TimedWindows: Story = {
   parameters: { docs: { description: { story:
     'Five-hour and seven-day windows read from the CLI Proxy. Reading the clock against the bar shows the pace. '
-    + 'Hover Edit to rename (a name containing “fail” shows the save error). Option-click the user score to edit it. '
-    + 'Open in Claude Code confirms the handoff on the card.',
+    + 'Hover Edit to rename (a name containing “fail” shows the save error). Option-click the user score to edit it.',
   } } },
 };
 
@@ -135,7 +134,7 @@ export const ApproximateReset: Story = {
         windows: [
           used({ label: 'Five hours', windowMinutes: 300, resetsAt: '2026-11-11T20:00:00Z', remainingMinutes: 240, usedPercent: 18 }),
           used({ label: 'Seven days', windowMinutes: 10_080, resetsAt: '2026-11-16T09:00:00Z', remainingMinutes: 6_780,
-            approximateReset: true, usedPercent: 42, source: 'Arbol Browser dashboard' }),
+            approximateReset: true, usedPercent: 42, source: 'Provider dashboard snapshot' }),
         ],
       },
     }),
@@ -179,21 +178,15 @@ export const NoReadings: Story = {
     subscription: account({
       id: 'chatgpt', family: 'chatgpt', label: 'Sample ChatGPT',
       metrics: { windows: [], issues: [
-        'No ChatGPT quota reading for Pi. Refresh Subscriptions or open ChatGPT.',
-        'This subscription has no matching Arbol Browser profile.',
+        'No saved ChatGPT quota reading for Pi.',
       ] },
     }),
-    view: { ...connected, usageLinkErrors: { [subscriptionKey('pi', 'chatgpt')]: 'Opening this subscription’s usage requires the App.' } },
   },
 };
 
 export const SignedOut: Story = {
   args: { subscription: { ...claude, state: 'signed_out', metrics: { windows: [] },
     problem: { message: 'Sign in again with Claude Code to read usage.' } } },
-};
-
-export const OpeningUsage: Story = {
-  args: { view: { ...connected, usageOpening: subscriptionKey('claude', 'anthropic') } },
 };
 
 export const Stale: Story = {
@@ -219,7 +212,7 @@ export const ProxyCredentialWithoutDriverAccount: Story = {
         remainingMinutes: 9_000, resetsAt: '2026-11-18T00:00:00Z', usedPercent: 34, source: 'Oh My CPA' })] } }),
   },
   parameters: { docs: { description: { story: 'An unmatched proxy credential has its own read-only quota card. '
-    + 'It never inherits another account’s Browser profile, reset inventory or user score.' } } },
+    + 'It never inherits another account’s reset inventory or user score.' } } },
 };
 
 export const ScopedProxyQuota: Story = {

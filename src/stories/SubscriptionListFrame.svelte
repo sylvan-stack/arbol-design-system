@@ -4,7 +4,7 @@
   import { subscriptionKey, type SubscriptionRecord, type SubscriptionView } from '../sections/seqoya-subscriptions';
 
   let { loaded, view: initial }: { loaded: SubscriptionView; view?: SubscriptionView } = $props();
-  // Local story state: refreshing, renaming, scoring and opening usage change only this preview.
+  // Local story state: refreshing, renaming and scoring change only this preview.
   let current = $state<SubscriptionView>();
   const view = $derived(current ?? initial ?? loaded);
 
@@ -28,7 +28,4 @@
 
 <SeqoyaLab trunk="trivial" vigor={{ rollup: exampleVigor }}
   onRefreshSubscriptions={() => { current = loaded; }} {onRenameSubscription}
-  subscriptions={{ ...view, saveUserScore: (driver, account, userScore) => updateAccount(driver, account, { userScore }) }}
-  onOpenUsage={(driver, subscription) => { current = {
-    ...view, usageLinkErrors: { [subscriptionKey(driver, subscription)]: 'Opening this subscription’s usage requires the App.' },
-  }; }} />
+  subscriptions={{ ...view, saveUserScore: (driver, account, userScore) => updateAccount(driver, account, { userScore }) }} />

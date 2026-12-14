@@ -220,7 +220,7 @@ Nine examples show the page of the selected tab, the window's connection and the
 | HostConnectionLost | The alert, with every request unavailable. |
 | ManyProfilesShortWindow | Twelve profiles in a window 320 pixels high, and an agent with a long name about to close the tab in front. The cards scroll and **Leave tab open** stays in view. |
 
-**Components/Browser Profile Navigation** holds the examples of switching profiles. Signed Browser shows switching between two fictional accounts on the same site, and the seven-tab limit. Compact shows the narrow sidebar. Both draw the window through the same component. App-owned Startup shows the Browser's launch window with the signed app icon, a forest-green tile with a cream globe and a warm navigation arrow. Foreground Subscription Open shows the running Browser brought forward with its selection intact.
+**Components/Browser Profile Navigation** holds the examples of switching profiles. Signed Browser shows switching between two fictional accounts on the same site, and the seven-tab limit. Compact shows the narrow sidebar. Both draw the window through the same component. The **App-owned Startup** and **Foreground Subscription Open** stories are historical references to the former Seqoya handoff, not part of the shared subscription design. The startup example shows the signed app icon, a forest-green tile with a cream globe and a warm navigation arrow; the foreground example shows the running Browser brought forward with its selection intact.
 
 Decided (BRW-D55): the earlier stacked control panel, Components/BrowserControl, left the catalog on 5 December 2026, once its states were shown in this layout.
 
@@ -236,7 +236,7 @@ The local Browser preview, started with `npm run demo`, has a different layout t
 
 Selecting a profile changes the cards' selection and the live page inside the same native Browser window. The first click highlights the target card at once and shows **Opening profile…** while its isolated session starts. The current page and tab list stay with their profile until the switch succeeds. Returning to an open profile shows its selected tab, draft and sign-in at once. A profile that cannot open leaves the current page available. An agent that connects to a profile or works in one leaves the profile and the tab in front alone.
 
-Build `3e` used a native window for each profile. The host now keeps the profiles in one window. Foreground Subscription Open focuses the running Browser with its current selection intact while the subscription is verified.
+Build `3e` used a native window for each profile. The host now keeps the profiles in one window.
 
 ## Native and production boundary
 

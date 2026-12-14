@@ -21,13 +21,18 @@ export const SignedBrowser: Story = {
     },
   },
 };
-export const AppOwnedStartup: Story = { args: { presentation: 'starting', foreground: true } };
+export const AppOwnedStartup: Story = {
+  args: { presentation: 'starting', foreground: true },
+  parameters: {
+    docs: { description: { story: 'Historical reference: the App-owned launch window formerly shown while a Seqoya subscription profile started. This preview does not represent a current shared integration.' } },
+  },
+};
 export const ForegroundSubscriptionOpen: Story = {
   args: { presentation: 'signed', foreground: true },
   parameters: {
     docs: {
       description: {
-        story: 'The existing Browser becomes active on the explicit subscription click. The current tab remains usable while the requested usage page is verified.',
+        story: 'Historical reference: the former Seqoya subscription action brought the existing Browser forward and kept its current tab usable while verifying the requested usage page. The shared subscription design no longer opens Browser.',
       },
     },
   },
